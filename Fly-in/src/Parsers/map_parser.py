@@ -345,4 +345,3 @@ class MapParser:
                     "ValueError",
                     f"[{line_num}: {line}] Unknown line"
                 ))
- 
