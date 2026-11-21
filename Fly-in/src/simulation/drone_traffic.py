@@ -63,13 +63,13 @@ def drone_trafficing(map_path: Path) -> None:
                         hub_occupied[drone.current_hub] += 1
                         link_occupied[edge] += 1
 
-                        print(
-                            f"link occupied:  \n\n{link_occupied.values()}\n\n"
-                            f"hub occupied:\n{hub_occupied}\n"
-                            f"\ndrone_current:\n{drone.current_hub}"
-                            f"\ndrone_next:\n{drone.next_hub}\n\n\n")
-    for drone in drones:
-        print(drone.current_hub)
+                        # print(
+                        #     f"link occupied:  \n\n{link_occupied.values()}\n\n"
+                        #     f"hub occupied:\n{hub_occupied}\n"
+                        #     f"\ndrone_current:\n{drone.current_hub}"
+                        #     f"\ndrone_next:\n{drone.next_hub}\n\n\n")
+    # for drone in drones:
+    #     print(drone.current_hub)
 
 
 drone_trafficing("/home/pidi/Documents/My github repos/Python-42-school/Fly-in/maps/medium/03_priority_puzzle.txt")
