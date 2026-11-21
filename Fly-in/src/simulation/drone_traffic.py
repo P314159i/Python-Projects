@@ -68,8 +68,13 @@ def drone_trafficing(map_path: Path) -> None:
                         #     f"hub occupied:\n{hub_occupied}\n"
                         #     f"\ndrone_current:\n{drone.current_hub}"
                         #     f"\ndrone_next:\n{drone.next_hub}\n\n\n")
+<<<<<<< HEAD
     for drone in drones:
         print(drone.current_hub)
+=======
+    # for drone in drones:
+    #     print(drone.current_hub)
+>>>>>>> 1a61387 (maxdrone:inf|int for start|end, plan all drone move, clarifying mapParser)
 
 
 drone_trafficing("/home/pidi/Documents/My github repos/Python-42-school/Fly-in/maps/medium/03_priority_puzzle.txt")
