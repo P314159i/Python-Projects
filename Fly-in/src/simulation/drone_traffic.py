@@ -35,7 +35,7 @@ def drone_trafficing(map_path: Path) -> None:
     link_occupied: dict[frozenset[str], int] = {}
     _, next_hop = dijkstra(graph, end)
     path = path_maker(start, end, next_hop)
-    drones = _drone_constructor(parser.num.num, start, end, path) #Num>num
+    drones = _drone_constructor(parser.num.num, start, end, path) #Num.num
 
     for p in path:
         hub_occupied[p] = 0
@@ -44,24 +44,32 @@ def drone_trafficing(map_path: Path) -> None:
     for c in parser.connections.values():
         link_occupied[frozenset({c.a, c.b})] = 0
 
-    while any(drone.current_hub != end for drone in drones):
+    while not all(drone.current_hub == end for drone in drones):
+        link_occupied.update({edge: 0 for edge in link_occupied})
         for drone in drones:
+            current = drone.current_hub
+            next = drone.next_hub
+            edge = frozenset({current, next})
             if drone.next_hub is not None:
-                if drone.next_hub == end:
-                    link_occupied[drone.current_hub] -= 1
-                    drone.current_hub = end
-                    continue
-                current = drone.current_hub
-                next = drone.next_hub
-                edge = frozenset({current, next})
                 if hub_occupied[next] < parser.hubs[next].max_drone_capacity:
                     if link_occupied[edge] < parser.connections[edge].max_link_capacity:
+                        if drone.next_hub == end:
+                            hub_occupied[drone.current_hub] -= 1
+                            link_occupied[edge] += 1
+                            drone.current_hub = end
+                            continue
                         hub_occupied[drone.current_hub] -= 1
                         drone.current_hub = drone.next_hub
                         hub_occupied[drone.current_hub] += 1
                         link_occupied[edge] += 1
 
-                        print(link_occupied, hub_occupied, drone.current_hub, drone.next_hub)
+                        # print(
+                        #     f"link occupied:  \n\n{link_occupied.values()}\n\n"
+                        #     f"hub occupied:\n{hub_occupied}\n"
+                        #     f"\ndrone_current:\n{drone.current_hub}"
+                        #     f"\ndrone_next:\n{drone.next_hub}\n\n\n")
+    for drone in drones:
+        print(drone.current_hub)
 
 
 drone_trafficing("/home/pidi/Documents/My github repos/Python-42-school/Fly-in/maps/medium/03_priority_puzzle.txt")

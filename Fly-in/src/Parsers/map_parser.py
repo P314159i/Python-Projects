@@ -111,21 +111,17 @@ class MapParser:
     def _parse_hubs(self) -> None:
         '''Read and validate hub definitions.'''
 
-        pattern = re.compile(
-            r"(start_hub|end_hub|hub):\s+"
-            r"([^\s-]+)\s+(-?\d+)\s+(-?\d+)"
-            r"(?:\s+\[([^\[\]]+)\])?"
-        )
-
         for line_num, line in enumerate(self.lines, 1):
             line = line.split("#", 1)[0].strip()
 
             if not line or not line.startswith(
-                ("start_hub", "end_hub", "hub")
-            ):
+                ("start_hub", "end_hub", "hub")):
                 continue
 
-            match = pattern.fullmatch(line)
+            match = re.fullmatch(
+                r"(start_hub|end_hub|hub):\s+"
+                r"([^\s-]+)\s+(-?\d+)\s+(-?\d+)"
+                r"(?:\s+\[([^\[\]]+)\])?", line)
 
             if match is None:
                 self.error.append((
@@ -138,34 +134,37 @@ class MapParser:
             name = match.group(2)
             x = int(match.group(3))
             y = int(match.group(4))
-
+            mdata: list[str] = match.group(5).split()
             metadata: dict[str, str] = {}
-            invalid_metadata = False
+            max_drone_capacity: int | float = 0
+            flag: str = ""
 
-            for item in (match.group(5) or "").split():
+            for data in mdata:
                 pair = re.fullmatch(
-                    r"(zone|color|max_drone_capacity)=([^=]+)", item
-                )
+                    r"(zone|color|max_drones)=([^=]+)", data
+                    )
 
-                if pair is None or pair.group(1) in metadata:
+                if pair.group(1) in metadata or pair is None:
                     self.error.append((
                         "ValueError",
                         f"[{line_num}: {line}] Invalid metadata"
                     ))
-                    invalid_metadata = True
+                    flag = "invalid metadata"
                     break
 
                 metadata[pair.group(1)] = pair.group(2)
 
-            if invalid_metadata:
-                continue
+            if flag != "":
+                continue # don't bother categorizing wong metadata
 
             try:
                 zone = Zones(metadata.get("zone", "normal"))
-                max_drone_capacity = 1
 
                 if hub_type == "hub":
                     max_drone_capacity = int(metadata.get("max_drones", "1"))
+
+                elif hub_type in ["start_hub", "end_hub"]:
+                    max_drone_capacity = float("inf")
 
             except ValueError:
                 self.error.append((
