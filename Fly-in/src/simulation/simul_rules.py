@@ -5,6 +5,7 @@ class Drone(BaseModel):
     name: str = Field()
     current_hub: str
     path: list[str]
+    in_restricted: bool = False
 
     @property
     def next_hub(self) -> str | None:

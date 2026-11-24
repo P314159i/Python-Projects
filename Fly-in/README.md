@@ -1,0 +1,131 @@
+
+# Pi drones In a Nutshell!
+
+ |Parsing maps [Parsers]|
+    ↳|Algorithm and graph to navigate parsed drones through parsed hubs in a field constructed by Graph [DroneBrain]|
+        ↳|Simulation of drones movement [Simluation]|
+            ↳|Visulization of drone movement [Droning around]|
+
+
+    . Parsing reads all maps through class MapParser in map_parser.py, validates parsed data, and stored in attributes.
+        Class MapParser can be instantiated and used for any map (duh).
+        File parser_rules.py consists of Pydantic models for hubs, different hub zones, hub connections, and number of hubs,
+        to easily define and apply rules (Fields) on the attributes.
+
+    . Algorithm is a reversed dijkstra that starts from the target hub, towards the known goal, avoiding dead-end paths.
+        Graph is not really constucitng a field tbh, it constructs a dictionary of neighbouring hubs with their zone costs.
+
+    . Simulation was the hardest part, where you are given the map data, parsed and analyzed, now ready to define movements.
+        My drone pydantic model basically makes a connection between drones and hubs and "path".
+
+        But don't get too excited yet (I did) nothing's moving here; only planning, taking snapshots of each turn of movements.
+        drone_trafficing is a long function with many nested functions of planning and executing movements into queue_movements list of drones. It also makes the list with limitaions of hubs and links and zone restrictoins considered.
+
+        Here we also have to consider other possible detours other than "the path".
+
+    . You can get excited here (I didn't) finally the snapshots are put into sequencial movements, in a charming visual just for you!
+        The main window picks the difficulty level and map, parsed, using map-pick.py functions.
+        
+
+
+
+# Glossary: Classes, variables, attributes, methods and functions, what what they do
+
+
+## ** Classes and data types **
+
+| Name        | Purpose                                                               |
+| ----------- | --------------------------------------------------------------------- |
+| `Path`      | Represents a filesystem path.                                         |
+| `MapParser` | Reads and validates the map.                                          |
+| `Zones`     | Enum representing zone types (normal, blocked, restricted, priority). |
+| `Drone`     | Pydantic model storing each drone's state.                            |
+| `Graph`     | Represents the map as a graph for pathfinding.                        |
+| `list`      | Ordered collection of items.                                          |
+| `dict`      | Collection of key-value pairs.                                        |
+| `tuple`     | Ordered collection of values.                                         |
+| `frozenset` | Immutable set, used as a bidirectional connection key.                |
+
+## ** Functions **
+
+| Function               | Purpose                                                            |
+| ---------------------- | ------------------------------------------------------------------ |
+| `_drone_constructor()` | Creates the drones and assigns their paths.                        |
+| `drone_trafficing()`   | Initializes and runs the entire simulation.                        |
+| `plan_movements()`     | Checks capacities and decides which drones can move during a turn. |
+| `execute_movements()`  | Applies approved movements and updates actual occupancy.           |
+| `dijkstra()`           | Calculates shortest-path routing information.                      |
+| `path_maker()`         | Builds a path from the routing information.                        |
+
+## ** Main simulation variables **
+
+| Variable        | What it stores                                                                   |
+| --------------- | -------------------------------------------------------------------------------- |
+| `map_path`      | Location of the input map file.                                                  |
+| `parser`        | Parsed map information, including hubs and connections.                          |
+| `graph`         | Graph constructed from the parsed map.                                           |
+| `start`         | Starting hub name.                                                               |
+| `end`           | Destination hub name.                                                            |
+| `next_hop`      | Routing information returned by Dijkstra.                                        |
+| `path`          | Ordered list of hub names forming a route.                                       |
+| `drones`        | List of all Drone objects.                                                       |
+| `hub_occupied`  | Number of drones currently inside each hub.                                      |
+| `link_occupied` | Number of drones using or allocated to each connection during the current turn.  |
+| `hub_reserved`  | Number of spaces reserved for incoming drones travelling toward restricted hubs. |
+| `turn`          | Number of completed simulation turns.                                            |
+
+## ** Planning variables **
+
+These are especially important for understanding your simulation.
+
+| Variable               | What it stores                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `planned_hub_occupied` | Temporary copy of hub occupancy, modified while planning the current turn.      |
+| `planned_hub_reserved` | Temporary copy of restricted-hub reservations.                                  |
+| `queued_movements`     | List of drones approved to move this turn.                                      |
+| `ordered_drones`       | Drones sorted by how far along their paths they are, closest to the goal first. |
+| `current`              | Current hub name of the drone being checked.                                    |
+| `next_hub`             | Next hub name of that drone, or `None`.                                         |
+| `edge`                 | Frozenset containing the two endpoint hub names of a connection.                |
+| `occupied`             | Number of occupied plus reserved spaces for a particular hub.                   |
+
+** The distinction: **
+
+- `hub_occupied` and `hub_reserved` represent actual simulation state.
+- `planned_hub_occupied` and `planned_hub_reserved` represent proposed state.
+- `queued_movements` identifies the drones whose movements will be executed.
+
+## ** Drone and Parser attributes **
+
+| Attribute                                    | Meaning
+| -------------------------------------------- |
+| `drone.name`                                 | Drone dentifier.
+| `drone.current_hub`                          | Last hub reached by the drone.
+| `drone.next_hub`                             | Next destination on its assigned path.
+| `drone.path`                                 | Drone's assigned route.
+| `drone.in_restricted`                        | `True` while travelling on a connection toward a restricted hub.
+| `parser.hubs`                                | Dictionary of parsed hubs.
+| `parser.connections`                         | Dictionary of parsed connections.
+| `parser.num.num`                             | Number of drones specified in the map.
+| `parser.hubs[hub].max_drone_capacity`        | Maximum occupancy of that hub.
+| `parser.connections[edge].max_link_capacity` | Maximum simultaneous use of that connection.
+
+## ** PySide6 Components **
+
+- `QApplication([])` — Creates the Qt application and manages its event loop.
+- `QWidget()` — Creates the main window.
+- `QComboBox()` — Creates dropdown menus for selecting difficulty and maps.
+- `QVBoxLayout()` — Arranges widgets vertically.
+- `QLabel()` — Displays text, such as the window title.
+- `Qt.AlignmentFlag.AlignHCenter` — Horizontally centres widgets in the layout.
+- `.currentTextChanged` — Emits a signal when the selected dropdown text changes.
+- `.textActivated` — Emits a signal when the user activates a dropdown option.
+- `.connect(function)` — Connects a signal to a function that runs when the signal occurs.
+- `.currentText()` — Retrieves the currently selected text.
+
+### Functions **
+
+- `map_pick()` — Finds difficulty folders and their `.txt` map files.
+- `update_maps()` — Refreshes the map dropdown when the difficulty changes.
+- `on_map_selected()` — Builds the selected map's path, parses its contents, and returns a `MapParser` object.
+- `handle_map_selected()` — Intended to connect map selection to pathfinding and visualization.
