@@ -1,6 +1,6 @@
 from pathlib import Path
 from src.Parsers.map_parser import MapParser
-from src.simulation.drone_traffic import drone_trafficing
+from .drone_around import drone_move
 
 
 def map_list() -> tuple[dict[str, list[Path]], Path]:
@@ -17,9 +17,9 @@ def map_list() -> tuple[dict[str, list[Path]], Path]:
     return folder_links
 
 
-def handle_map_selected(path: Path) -> None:
+def parse_map_selected(path: Path) -> None:
     
     parser = MapParser(path)
-    drone_trafficing(path)
     parser.parse()
-
+    drone_move(path, parser)
+    

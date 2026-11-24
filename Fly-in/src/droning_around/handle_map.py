@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QApplication, QWidget, QComboBox, QVBoxLayout, QLabel
 from PySide6.QtCore import Qt
-from src.droning_around.map_utils import map_list, handle_map_selected
+from src.droning_around.map_utils import map_list, parse_map_selected
 from pathlib import Path
 
 
@@ -20,7 +20,6 @@ def window() -> None:
     qwidgt.resize(650, 650)
     qDiffPick.setFixedWidth(240)
     qmapPick.setFixedWidth(240)
-    qDiffPick.setCurrentIndex(-1)
     qwidgt.setWindowOpacity(0.75)
     qmapPick.hide()
     folder_links = map_list()
@@ -42,6 +41,7 @@ def window() -> None:
     """)
 
     qDiffPick.addItems(list(folder_links.keys())) #additem turns into dropdown
+    qDiffPick.setCurrentIndex(-1)
     update_maps = lambda mp:(
     qmapPick.clear(),
     qmapPick.addItems([l.name for l in folder_links[mp]]),
@@ -49,12 +49,8 @@ def window() -> None:
     )
     qDiffPick.currentTextChanged.connect(update_maps) # trigger and update map (qdif->map)
     qmapPick.textActivated.connect( # only triggered by user action (qnappick->filename)
-        lambda filename: handle_map_selected(Path("maps") / qDiffPick.currentText() / filename)
+        lambda filename: parse_map_selected(Path("maps") / qDiffPick.currentText() / filename)
     )
 
     qwidgt.show()
     qapp.exec()
-
-
-window()
-
