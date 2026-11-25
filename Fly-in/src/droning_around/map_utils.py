@@ -1,6 +1,7 @@
 from pathlib import Path
 from src.Parsers.map_parser import MapParser
 from .drone_around import drone_move
+from PySide6.QtWidgets import QVBoxLayout, QStackedWidget
 
 
 def map_list() -> tuple[dict[str, list[Path]], Path]:
@@ -17,9 +18,8 @@ def map_list() -> tuple[dict[str, list[Path]], Path]:
     return folder_links
 
 
-def parse_map_selected(path: Path) -> None:
+def parse_map_selected(path: Path, stack: QStackedWidget) -> None:
     
     parser = MapParser(path)
     parser.parse()
-    drone_move(path, parser)
-    
+    drone_move(parser, stack)
