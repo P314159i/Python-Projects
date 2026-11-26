@@ -24,7 +24,13 @@
         Here we also have to consider other possible detours other than "the path".
 
     . You can get excited here (I didn't) finally the snapshots are put into sequencial movements, in a charming visual just for you!
-        The main window picks the difficulty level and map, parsed, using map-pick.py functions.
+
+        drone_around.py is the file where movements happen. It takes data from handle_map.py, map_utils.py and draw_map.py.
+
+        The hanlde_map.py takes you to the graphical interface with main window. It lets you choose the difficulty level and map, while map_utils.py uses map_list() to find the available maps from map folder, and parse_map_selected() to parse your chosen map.
+
+        draw_map.py implements the movements as MapCanvas class. The selected map is parsed in parse_map_selected(), passed to drone_move(), and then passed to MapCanvas(parser);
+        
         
 
 

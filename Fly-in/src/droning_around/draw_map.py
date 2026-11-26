@@ -1,3 +1,52 @@
+# import graphviz
+# from .src.Parsers.map_parser import MapParser
+# from PySide6.QtWidgets import QApplication, QWidget
+
+
+# class MapCAnvas(QWidget):
+#     def __init__(self, parser: MapParser) -> None:
+#         super().__init__()
+#         self.parser = parser
+#         self.qwidg = QWidget()
+#         self.qapp = QApplication([])
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 from pathlib import Path
 from PySide6.QtWidgets import QApplication, QWidget
 from PySide6.QtGui import QPainter, QPixmap, QPen, QColor
@@ -35,6 +84,7 @@ class MapCanvas(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
+        positions = {}
 
         painter.drawPixmap(self.rect(), QPixmap("background.jpg")) # cuz u draw over it, use this isntead of setStyleSheet
 

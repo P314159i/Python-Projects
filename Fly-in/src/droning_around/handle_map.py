@@ -1,65 +1,56 @@
-from PySide6.QtWidgets import QApplication, QWidget, QComboBox, QVBoxLayout, QLabel, QStackedWidget
-from PySide6.QtCore import Qt
-from src.droning_around.map_utils import map_list, parse_map_selected
+from PySide6.QtWidgets import QWidget, QApplication, QComboBox, QVBoxLayout,QLable
 from pathlib import Path
+from PySide6.QtCore import Qt
+from .map_utils import map_list, parse_map_selected
 
 
-def window() -> None:
-    ''' main menue where you choose maps and difficulty '''
+def main_window() -> None:
+    ''' main window, drop-down menus'''
 
-    folder_links:str = ""
-    path:str = ""
+    folder_link: dict[str, list[Path]] = map_list()
+    path: str = ""
 
-    qapp = QApplication([]) # manages events and lets other modules respond to user interactions
-    qDiffPick = QComboBox()
-    qmapPick = QComboBox() # drop down menues
-    qwidgt = QWidget() # main window
-    layout = QVBoxLayout() # how widgets are arranged
+    qdiffPick = QComboBox()
+    qmapPick = QComboBox()
 
-    qwidgt.setLayout(layout)
-    qwidgt.resize(650, 650)
-    qDiffPick.setFixedWidth(240)
-    qmapPick.setFixedWidth(240)
-    qwidgt.setWindowOpacity(0.75)
+    qwidg = QWidget()
+    qApp = QApplication([])
+    layout = QVBoxLayout()
+
+    qdiffPick.setSizeAdjustPolicy(QComboBox.sizeAdjustPolicy.AdjustToContents)
+    qdiffPick.addItems(list(folder_link.kys()))
+    qdiffPick.setCurrentIndex(-1)
+
+    qmapPick.setSizeAdjustPolicy(QComboBox.sizeAdjustPolicy.AdjustToContent)
     qmapPick.hide()
-    folder_links = map_list()
 
-    title = QLabel("Pick your battle")
-    title.setStyleSheet("font-size: 35px; font-weight: bold; color: white;")
+    map_selected = lambda map : (
+        qmapPick.clear(),
+        qmapPick.addItems(map_path.name for map_path in folder_link[map]),
+        qmapPick.show())
 
-    layout.addStretch()
+    qdiffPick.CurrentTextChanged.connect(map_selected)
+    qmapPick.TextActivated.connect(
+        lambda filename: parse_map_selected((Path("maps") / qdiffPick.currentText() / filename), 
+            qwidg))
+
+    qwidg.setLayout(layout)
+    qwidg.setObjectName("mainWindow")
+    qwidg.setStyleSheet("""
+        QWidget#mainWindow {border-image: url("background.jpg") 0 0 0 0 stretch stretch;}
+    """)
+    qwidg.setWindowOpacity(0.75)
+    qwidg.resize(1500, 1500)
+
+    title = QLable("Pick Your Battle!")
+    title.setStyleSheet(
+        "font-size: 35px; font-weight: bold; font-family: Orbitron, color: #067244;"
+        )
+
     layout.addWidget(title, alignment=Qt.AlignmentFlag.AlignHCenter)
     layout.addSpacing(10)
-    layout.addWidget(qDiffPick, alignment=Qt.AlignmentFlag.AlignHCenter)
+    layout.addWidget(qdiffPick, alignment=Qt.AlignmentFlag.AlignHCenter)
     layout.addWidget(qmapPick, alignment=Qt.AlignmentFlag.AlignHCenter)
-    layout.addStretch()
-
-    qwidgt.setObjectName("mainWindow")
-    qwidgt.setStyleSheet("""
-        QWidget#mainWindow {
-            border-image: url("background.jpg") 0 0 0 0 stretch stretch;}
-    """)
-    qwidgt.setWindowOpacity(0.75)
-
-    qDiffPick.addItems(list(folder_links.keys())) #additem turns into dropdown
-    qDiffPick.setCurrentIndex(-1)
-    update_maps = lambda mp:(
-    qmapPick.clear(),
-    qmapPick.addItems([l.name for l in folder_links[mp]]),
-    qmapPick.show()
-    )
-    qDiffPick.currentTextChanged.connect(update_maps) # trigger and update map (qdif->map)
-    qmapPick.textActivated.connect( # only triggered by user action (qmappick->filename)
-        lambda filename: parse_map_selected((Path("maps") / qDiffPick.currentText() / filename),
-        stack)
-    ) # lambda calling the funciton and whatever output it has will be the lambda output
-
-    stack = QStackedWidget()
-    stack.addWidget(qwidgt)
-    stack.resize(650, 650)
-    stack.setWindowOpacity(0.75)
-    stack.show()
 
 
-    qwidgt.show()
-    qapp.exec()
+    qApp.exec()
