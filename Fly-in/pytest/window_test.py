@@ -1,3 +1,3 @@
-from src.droning_around.handle_map import window
+from src.droning_around.handle_map import main_window
 
-window()
+main_window()
