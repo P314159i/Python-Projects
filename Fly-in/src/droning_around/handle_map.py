@@ -36,7 +36,6 @@ def main_window() -> None:
         lambda filename: parse_map_selected((Path("maps") / qdiffPick.currentText() / filename), 
             qwidg))
 
-
     qwidg.setLayout(layout)
     qwidg.setObjectName("mainWindow")
     qwidg.setStyleSheet("""
