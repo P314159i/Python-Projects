@@ -2,3 +2,4 @@ pydantic
 Pyside6
 graphviz
 fontpkg-orbitron
+pillow

@@ -34,6 +34,13 @@
         
 
 
+Reverse Dijkstra calculates costs in this order:
+1. d → target
+2. c → d → target
+3. b → c → d → target
+4. a → b → c → d → target
+5. start → a → b → c → d → target
+
 
 # Glossary: Classes, variables, attributes, methods and functions, what what they do
 

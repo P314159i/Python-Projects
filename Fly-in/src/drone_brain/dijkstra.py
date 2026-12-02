@@ -32,9 +32,9 @@ def dijkstra(
             if neighbour not in unvisited:
                 continue
 
-            new_totalCost_sofar = (
-                totalCost_sofar[current] # acuumulted until where we're at
-                + graph.neighbours[neighbour][current] # moving cost of wehre we're at -> neighbour
+            new_totalCost_sofar = ( # from target to start backwards
+                totalCost_sofar[current] # acuumulted from current to trget
+                + graph.neighbours[neighbour][current] # moving cost of where we're at -> neighbour
             )
 
             if new_totalCost_sofar == totalCost_sofar[neighbour]:
@@ -52,7 +52,7 @@ def path_maker(
         target: str,
         next_hop: dict[str, str]
     ) -> list[str]:
-        ''' its my matrix's keymaker (no) '''
+        ''' its my matrix's keymaker '''
 
         path: list[str] = []
         current = start

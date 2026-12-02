@@ -1,6 +1,5 @@
-
 from pathlib import Path
-
+from PIL import ImageColor
 from src.Parsers.map_parser import MapParser
 from src.Parsers.parse_rules import Zones
 from .simul_rules import Drone
@@ -19,7 +18,7 @@ def _drone_constructor(
 
     for i in range(num_drones):
         drone = Drone(
-            name=f"drone_{i}",
+            name=f"D{i + 1}",
             current_hub=start,
             path=path.copy()
         )
@@ -37,7 +36,7 @@ def drone_trafficing(map_path: Path) -> None:
     start = parser.start_hub.name
     end = parser.end_hub.name
 
-    _, next_hop = dijkstra(graph, end)
+    totalCost_sofar, next_hop = dijkstra(graph, end)
     path = path_maker(start, end, next_hop)
 
     drones = _drone_constructor(parser.num.num, start, path)
@@ -58,6 +57,25 @@ def drone_trafficing(map_path: Path) -> None:
     def plan_movements() -> tuple[
         list[Drone], dict[str, int], dict[str, int]
     ]:
+
+        def find_alternative_hub(current: str) -> str | None:
+            for n in graph.neighbours[current]:
+                occupied = (
+                    planned_hub_occupied[n]
+                    + planned_hub_reserved[n]
+                )
+                edge = frozenset((current, n))
+
+                if parser.hubs[n].zone == Zones.BLOCKED:
+                    continue
+                if n != end and occupied >= parser.hubs[n].max_drone_capacity:
+                    continue
+                if link_occupied[edge] >= parser.connections[edge].max_link_capacity:
+                    continue
+                if totalCost_sofar[n] >= totalCost_sofar[current]:
+                    continue
+                return n
+            return None
 
         link_occupied.update({edge: 0 for edge in link_occupied})
 
@@ -104,6 +122,7 @@ def drone_trafficing(map_path: Path) -> None:
                 continue
 
             edge = frozenset((current, next_hub))
+            alter_hub = None
 
             if next_hub != end:
                 total_hub_occupied = (
@@ -111,10 +130,30 @@ def drone_trafficing(map_path: Path) -> None:
                     + planned_hub_reserved[next_hub]
                 )
 
-                if total_hub_occupied >= parser.hubs[next_hub].max_drone_capacity:
-                    continue
+                hub_full = (
+                    next_hub != end
+                    and total_hub_occupied >= parser.hubs[next_hub].max_drone_capacity
+                )
 
-            if (link_occupied[edge]>= parser.connections[edge].max_link_capacity):
+                link_full = (
+                    link_occupied[edge] >= parser.connections[edge].max_link_capacity
+                )
+
+                if hub_full or link_full:
+                    alter_hub = find_alternative_hub(current)
+
+                    if alter_hub is None:
+                        continue
+
+                    next_hub = alter_hub
+                    alter_position = drone.path.index(current)
+                    alter_path = path_maker(next_hub, end, next_hop)
+                    new_path = drone.path[:alter_position + 1] + alter_path
+                    drone.path = new_path
+
+            edge = frozenset((current, next_hub))
+
+            if (link_occupied[edge] >= parser.connections[edge].max_link_capacity):
                 continue
 
             planned_hub_occupied[current] -= 1
@@ -141,6 +180,16 @@ def drone_trafficing(map_path: Path) -> None:
             planned_hub_reserved
         )
 
+    def print_movement(text: str, hub: str) -> None:
+        color = parser.hubs[hub].color
+
+        try:
+            r, g, b = ImageColor.getcolor(color or "white", "RGB")
+        except ValueError:
+            r, g, b = 255, 255, 255
+
+        print(f"\033[38;2;{r};{g};{b}m{text}\033[0m", end=" ")
+
     def execute_movements(
         queued_movements: list[Drone],
         planned_hub_occupied: dict[str, int],
@@ -157,23 +206,35 @@ def drone_trafficing(map_path: Path) -> None:
                 # Second turn: arrive at restricted hub.
                 drone.current_hub = next_hub
                 drone.in_restricted = False
+                print_movement(
+                    f"{drone.name}-{next_hub}",
+                    next_hub
+                )
 
             elif parser.hubs[next_hub].zone == Zones.RESTRICTED:
                 # First turn: enter the connection.
                 drone.in_restricted = True
+                print_movement(
+                    f"{drone.name}-{drone.current_hub}-{next_hub}",
+                    next_hub
+                )
 
             else:
                 drone.current_hub = next_hub
+                print_movement(
+                    f"{drone.name}-{next_hub}",
+                    next_hub
+                )
+
+        print()
 
         hub_occupied.update(planned_hub_occupied)
         hub_reserved.update(planned_hub_reserved)
 
     turn = 0
-    while not all(drone.current_hub == end for drone in drones):
-
-        queued_movements, planned_hub_occupied, planned_hub_reserved = (
-            plan_movements()
-        )
+    while not all(drone.current_hub == end for drone in drones): # while not all drones are at the end!!
+        # while any (balh != end for blah) # while u still found any drones that arent' at the end
+        queued_movements, planned_hub_occupied, planned_hub_reserved = plan_movements()
 
         if not queued_movements:
             raise RuntimeError("No drones can move")
@@ -185,15 +246,10 @@ def drone_trafficing(map_path: Path) -> None:
         )
         turn += 1
 
-        for drone in drones:
-            print(turn, drone.name, drone.current_hub, drone.in_restricted)
-
-
-
 
 if __name__ == "__main__":
     drone_trafficing(
         Path(
-            "//home/pidi/Documents/My github repos/Python-42-school/Fly-in/maps/medium/02_circular_loop.txt"
+            "/home/pidi/Documents/My github repos/Python-42-school/Fly-in/maps/challenger/01_the_impossible_dream.txt"
         )
     )

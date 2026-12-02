@@ -11,7 +11,7 @@ class Drone(BaseModel):
     def next_hub(self) -> str | None:
         position = self.path.index(self.current_hub)
         if position + 1 >= len(self.path):
-            return None
+            return None # that returns next_hub == None for when we reached target only
         return self.path[position + 1]
 
     @property
