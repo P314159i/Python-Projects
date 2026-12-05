@@ -134,7 +134,7 @@ class MapParser:
             name = match.group(2)
             x = int(match.group(3))
             y = int(match.group(4))
-            mdata: list[str] = match.group(5).split()
+            mdata: list[str] = (match.group(5) or "").split()
             metadata: dict[str, str] = {}
             max_drone_capacity: int | float = 0
             flag: str = ""
@@ -143,8 +143,7 @@ class MapParser:
                 pair = re.fullmatch(
                     r"(zone|color|max_drones)=([^=]+)", data
                     )
-
-                if pair.group(1) in metadata or pair is None:
+                if  pair is None or pair.group(1) in metadata:
                     self.error.append((
                         "ValueError",
                         f"[{line_num}: {line}] Invalid metadata"
