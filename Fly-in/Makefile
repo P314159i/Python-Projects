@@ -16,3 +16,5 @@ Drones are interesting.
 --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs
 --check-untyped-defs
 • lint-strict (optional): Execute the commands flake8 . and mypy . --strict
+
+make sure to make a venv

@@ -1,0 +1,5 @@
+nb_drones: 1
+start_hub: start 0 0
+hub: random_hub 1 1
+end_hub: goal 2 2
+connection: start-random_hub

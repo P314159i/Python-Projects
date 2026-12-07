@@ -2,8 +2,13 @@ from src.Parsers.map_parser import MapParser
 from src.Parsers.parse_rules import Hubs, Connection, Zones
 
 class Graph:
+    """Represents the map as a weighted adjacency list."""
 
     def __init__(self, parser: MapParser) -> None:
+        """Build the graph and neighbours with parsed data.
+        Assigns movement costs based on destination hub zones
+        and excludes connections involving blocked hubs."""
+
         self.hubs: dict[str, Hubs] = parser.hubs
         self.connections: dict[frozenset[str], Connection] = parser.connections # {b-a} == {a, b}: thier Conneciton
         self.neighbours: dict[str, dict[str, int]] = {} # con.a con.b cost[a->b] based on b's cost

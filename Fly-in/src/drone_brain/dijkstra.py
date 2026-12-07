@@ -8,7 +8,13 @@ def dijkstra(
             dict[str, int | float],
             dict[str, str]
             ]:
-    ''' smarter ones go backwards '''
+    '''
+    Smart ones go backwards!
+
+    Calculate minimum movement costs and next hops towards the target.
+    Perform Dijkstra's algorithm backwards from the target,
+    preferring priority hubs when movement costs are equal.
+    '''
 
     totalCost_sofar: dict[str, int | float] = {}
     unvisited: set[str] = set(graph.neighbours.keys())
@@ -52,17 +58,22 @@ def path_maker(
         target: str,
         next_hop: dict[str, str]
     ) -> list[str]:
-        ''' its my matrix's keymaker '''
+    '''
+    Its my matrix's keymaker!
 
-        path: list[str] = []
-        current = start
+    Build a path from the start hub to the target using next hops.
+    Return an empty list if no path exists.
+    '''
 
-        path.append(start)
+    path: list[str] = []
+    current = start
 
-        while current != target:
-            if current not in next_hop:
-                return []  # No path exists
-            current = next_hop[current]
-            path.append(current)
+    path.append(start)
 
-        return path
+    while current != target:
+        if current not in next_hop:
+            return []  # No path exists
+        current = next_hop[current]
+        path.append(current)
+
+    return path

@@ -1,5 +1,5 @@
-
 import re
+from pathlib import Path
 from pydantic import ValidationError
 from .parse_rules import Hubs, Zones, Num, Connection
 
@@ -7,7 +7,7 @@ from .parse_rules import Hubs, Zones, Num, Connection
 class MapParser:
     '''Receives and validates a Fly-in map file.'''
 
-    def __init__(self, path: str) -> None:
+    def __init__(self, path: str | Path) -> None:
         self.path = path
         self.num: Num | None = None
         self.start_hub: Hubs | None = None
@@ -18,20 +18,24 @@ class MapParser:
         self.connections: dict[frozenset[str], Connection] = {}
         self.error: list[tuple[str, str]] = []
         self._parsed = False
-
+        # try:
         with open(path, "r") as file:
             self.lines = file.readlines()
+        # except FileNotFoundError:
+        #     raise SystemExit(f"Map file not found: {self.path}")
+        # except PermissionError:
+        #     raise SystemExit(f"You don't have permission to open the map file {self.path} nana")
+            
 
     def parse(self) -> None:
         '''Parses the entire map.'''
 
-        if self._parsed:
-            return
-        self._parsed = True
-        self._parse_drone()
-        self._parse_hubs()
-        self._parse_connections()
-        self._check_unknown_lines()
+        if not self._parsed:
+            self._parse_drone()
+            self._parse_hubs()
+            self._parse_connections()
+            self._check_unknown_lines()
+            self._parsed = True
 
         if self.error:
             messages = "\n".join(
@@ -344,3 +348,18 @@ class MapParser:
                     "ValueError",
                     f"[{line_num}: {line}] Unknown line"
                 ))
+
+
+
+def main() -> None:
+    parser = MapParser("thest.txt")
+
+    for i in range(2):
+        try:
+            parser.parse()
+            print("Parsing successful")
+        except ValueError as e:
+            print(e)
+
+if __name__ == "__main__":
+    main()

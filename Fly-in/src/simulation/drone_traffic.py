@@ -8,12 +8,14 @@ from src.drone_brain.dijkstra import dijkstra, path_maker
 
 
 def _drone_constructor(
-    num_drones: int, start: str, path: list[str]
+    num_drones: int, path: list[str]
 ) -> list[Drone]:
+    """creates drone objects with path and start hub"""
 
     if not path:
         raise ValueError("No path from start to end found")
 
+    start = path[0]
     drones: list[Drone] = []
 
     for i in range(num_drones):
@@ -28,9 +30,26 @@ def _drone_constructor(
 
 
 def drone_trafficing(map_path: Path) -> None:
+    """ simulate the drone movement based on the map provided """
 
-    parser = MapParser(map_path)
-    parser.parse()
+    try:
+        parser = MapParser(map_path)
+        parser.parse()
+
+    except FileNotFoundError:
+        raise SystemExit(f"Map file not found: {map_path}")
+
+    except PermissionError:
+        raise SystemExit(f"Permission denied: {map_path}")
+
+    except UnicodeDecodeError:
+        raise SystemExit("Invalid file encoding")
+
+    except OSError as e:
+        raise SystemExit(f"File error: {e}")
+
+    except ValueError as e:
+        raise SystemExit(f"Invalid map: {e}")
 
     graph = Graph(parser)
     start = parser.start_hub.name
@@ -39,7 +58,11 @@ def drone_trafficing(map_path: Path) -> None:
     totalCost_sofar, next_hop = dijkstra(graph, end)
     path = path_maker(start, end, next_hop)
 
-    drones = _drone_constructor(parser.num.num, start, path)
+    try:
+        drones = _drone_constructor(parser.num.num, path)
+    except ValueError:
+        raise SystemExit("No path found towards the goal")
+
 
     # how many drones inside each hub
     hub_occupied: dict[str, int] = {name: 0 for name in parser.hubs}
@@ -57,8 +80,11 @@ def drone_trafficing(map_path: Path) -> None:
     def plan_movements() -> tuple[
         list[Drone], dict[str, int], dict[str, int]
     ]:
+        """ Plan and queue feasible drone movements for the current turn """
 
         def find_alternative_hub(current: str) -> str | None:
+            """ Drones don't have to wait, they find alternative neighbour hubs """
+
             for n in graph.neighbours[current]:
                 occupied = (
                     planned_hub_occupied[n]
@@ -104,8 +130,7 @@ def drone_trafficing(map_path: Path) -> None:
         # Second: plan new movements, closest to goal first.
         ordered_drones = sorted(
             drones,
-            key=lambda d: d.path.index(d.current_hub),
-            reverse=True
+            key=lambda d: totalCost_sofar[d.current_hub]
         )
 
         for drone in ordered_drones:
@@ -181,6 +206,8 @@ def drone_trafficing(map_path: Path) -> None:
         )
 
     def print_movement(text: str, hub: str) -> None:
+        """ Print a movement in the destination hub's color """
+
         color = parser.hubs[hub].color
 
         try:
@@ -195,6 +222,7 @@ def drone_trafficing(map_path: Path) -> None:
         planned_hub_occupied: dict[str, int],
         planned_hub_reserved: dict[str, int]
     ) -> None:
+        """ Apply planned movements, update drone and hub state, print the turn """
 
         for drone in queued_movements:
             next_hub = drone.next_hub
@@ -247,9 +275,7 @@ def drone_trafficing(map_path: Path) -> None:
         turn += 1
 
 
-if __name__ == "__main__":
-    drone_trafficing(
-        Path(
-            "/home/pidi/Documents/My github repos/Python-42-school/Fly-in/maps/challenger/01_the_impossible_dream.txt"
-        )
-    )
+# later show errors in smulation window 
+
+# if __name__ == "__main__":
+#     drone_trafficing(Path("test.txt"))

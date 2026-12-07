@@ -1,8 +1,10 @@
-from pydantic import BaseModel, Field, model_validator, ValidationError
+from pydantic import BaseModel, Field
 
 
 class Drone(BaseModel):
-    name: str = Field()
+    """Represent a drone's identity, current position, and route."""
+
+    name: str
     current_hub: str
     path: list[str]
     in_restricted: bool = False

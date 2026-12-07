@@ -1,7 +1,7 @@
 from pathlib import Path
 from src.Parsers.map_parser import MapParser
 from .drone_around import drone_move
-from PySide6.QtWidgets import QStackedWidget
+from PySide6.QtWidgets import QStackedWidget, QMessageBox
 
 
 def map_list() -> dict[str, list[Path]]:
@@ -19,7 +19,24 @@ def map_list() -> dict[str, list[Path]]:
 
 
 def parse_map_selected(path: Path, stack: QStackedWidget) -> None:
-    
-    parser = MapParser(path)
-    parser.parse()
+    try:
+        parser = MapParser(path)
+        parser.parse()
+
+    except PermissionError:
+        QMessageBox.critical(stack, "Access Error", str(path))
+        return
+
+    except UnicodeDecodeError:
+        QMessageBox.critical(stack, "Encoding Error", "Invalid file encoding")
+        return
+
+    except OSError as e:
+        QMessageBox.critical(stack, "File Error", str(e))
+        return
+
+    except ValueError as e:
+        QMessageBox.critical(stack, "Invalid Map", str(e))
+        return
+
     drone_move(parser, stack)
