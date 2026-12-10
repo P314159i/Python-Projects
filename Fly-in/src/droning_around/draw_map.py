@@ -1,5 +1,5 @@
 import graphviz
-from .src.Parsers.map_parser import MapParser
+from src.Parsers.map_parser import MapParser
 from PySide6.QtWidgets import QWidget
 
 
