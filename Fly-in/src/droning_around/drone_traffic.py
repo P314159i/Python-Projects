@@ -3,7 +3,7 @@ from typing import Iterator
 from PIL import ImageColor
 from src.Parsers.map_parser import MapParser
 from src.Parsers.parse_rules import Zones
-from .simul_rules import Drone
+from .drone_utils import Drone
 from src.drone_brain.graph import Graph
 from src.drone_brain.dijkstra import dijkstra, path_maker
 
@@ -45,6 +45,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
     end_hub = parser.end_hub
     drone_count = parser.num
 
+    # check this cuz their type in MapParser also allows None or type
     if start_hub is None or end_hub is None or drone_count is None:
         raise ValueError("Missing start, end, or drone count")
 
@@ -70,7 +71,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
 
     def plan_movements() -> tuple[
         list[Drone], dict[str, int], dict[str, int]
-    ]:
+]:
         """ Plan and queue feasible drone movements for the current turn """
 
         def find_alternative_hub(current: str) -> str | None:
@@ -223,7 +224,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
             r, g, b = rgb[0], rgb[1], rgb[2]
         except ValueError:
             r, g, b = 255, 255, 255
-
+        # some weird ANSI stuff to print colored texts idk
         print(f"\033[38;2;{r};{g};{b}m{text}\033[0m", end=" ")
 
     def execute_movements(
@@ -284,7 +285,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
         if not queued_movements:
             raise RuntimeError("No drones can move")
 
-        # The GUI resumes this loop when the turn's animation finishes.
+        # The GUI resumes this loop when the turn's animation finishes
         yield queued_movements
 
         execute_movements(

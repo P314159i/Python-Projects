@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPen, QColor, QBrush, QPainter, QPainterPath, QPixmap
 from PySide6.QtCore import QVariantAnimation
 from .drone_traffic import simulation_turns
-from .simul_rules import Drone
+from .drone_utils import Drone
 
 
 class MapGraph(QGraphicsView):

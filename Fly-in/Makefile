@@ -20,6 +20,9 @@ lint: install
 		--ignore-missing-imports --disallow-untyped-defs \
 		--check-untyped-defs
 
+simulation: install
+	@venv/bin/python -c "from src.droning_around.handle_map import main_window; main_window()"
+
 clean:
 	find . -path './venv' -prune -o \
 	\( \( -type d \( -name "__pycache__" -o \

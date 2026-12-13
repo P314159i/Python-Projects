@@ -1,5 +1,6 @@
+*This project has been created as part of the 42 curriculum by pidi*
 
-# Pi drones In a Nutshell!
+# [Description] Pi drones In a Nutshell!
 
  |Parsing maps [Parsers]|
  
@@ -74,8 +75,9 @@ Reverse Dijkstra calculates costs in this order:
 4. a → b → c → d → target
 5. start → a → b → c → d → target -->
 
+# [Instructions]
 
-# Glossary: Classes, variables, attributes, methods and functions, what what they do
+## Glossary: Classes, variables, attributes, methods and functions, what what they do
 
 
 ## ** Classes and data types **
@@ -105,20 +107,21 @@ Reverse Dijkstra calculates costs in this order:
 
 ## ** Main simulation variables **
 
-| Variable        | What it stores                                                                   |
-| --------------- | -------------------------------------------------------------------------------- |
-| `map_path`      | Location of the input map file.                                                  |
-| `parser`        | Parsed map information, including hubs and connections.                          |
-| `graph`         | Graph constructed from the parsed map.                                           |
-| `start`         | Starting hub name.                                                               |
-| `end`           | Destination hub name.                                                            |
-| `next_hop`      | Routing information returned by Dijkstra.                                        |
-| `path`          | Ordered list of hub names forming a route.                                       |
-| `drones`        | List of all Drone objects.                                                       |
-| `hub_occupied`  | Number of drones currently inside each hub.                                      |
-| `link_occupied` | Number of drones using or allocated to each connection during the current turn.  |
-| `hub_reserved`  | Number of spaces reserved for incoming drones travelling toward restricted hubs. |
-| `turn`          | Number of completed simulation turns.                                            |
+| Variable         | What it stores                                                                   |
+| ---------------  | -------------------------------------------------------------------------------- |
+| `map_path`       | Location of the input map file.                                                  |
+| `parser`         | Parsed map information, including hubs and connections.                          |
+| `graph`          | Graph constructed from the parsed map.                                           |
+| `start`          | Starting hub name.                                                               |
+| `end`            | Destination hub name.                                                            |
+| `totalCost_sofar'| Dictionary for each hub to its minimum remaining movement cost to the goal       |
+| `next_hop`       | Routing information returned by Dijkstra.                                        |
+| `path`           | Ordered list of hub names forming a route.                                       |
+| `drones`         | List of all Drone objects.                                                       |
+| `hub_occupied`   | Number of drones currently inside each hub.                                      |
+| `link_occupied`  | Number of drones using or allocated to each connection during the current turn.  |
+| `hub_reserved`   | Number of spaces reserved for incoming drones travelling toward restricted hubs. |
+| `turn`           | Number of completed simulation turns.                                            |
 
 ## ** Planning variables **
 
@@ -175,3 +178,11 @@ These are especially important for understanding your simulation.
 - `update_maps()` — Refreshes the map dropdown when the difficulty changes.
 - `on_map_selected()` — Builds the selected map's path, parses its contents, and returns a `MapParser` object.
 - `handle_map_selected()` — Intended to connect map selection to pathfinding and visualization.
+
+# [Resources]
+
+
+# [Algorithm and Implementation Strategy]
+
+
+# [Visual Representation]
