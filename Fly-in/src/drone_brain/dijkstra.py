@@ -30,7 +30,7 @@ def dijkstra(
     totalCost_sofar[target] = 0
 
     while unvisited:
-        current = min(unvisited, key=lambda unvis: totalCost_sofar[unvis])
+        current = min(unvisited, key=lambda unvis: (totalCost_sofar[unvis], unvis))
         unvisited.remove(current)
 
         if totalCost_sofar[current] == float("inf"):
@@ -43,12 +43,12 @@ def dijkstra(
             new_totalCost_sofar = (  # from target to start backwards
                 totalCost_sofar[current]  # acuumulted from current to trget
                 + graph.neighbours[neighbour][current]
-            )  # cost of moving here -> neighbour
+            )  # cost from neighbour to target through current (N->C->T)
 
             if new_totalCost_sofar == totalCost_sofar[neighbour]:
                 if graph.hubs[current].zone == Zones.PRIORITY:
                     next_hop[neighbour] = current
-            if new_totalCost_sofar < totalCost_sofar[neighbour]:
+            elif new_totalCost_sofar < totalCost_sofar[neighbour]:
                 totalCost_sofar[neighbour] = new_totalCost_sofar
                 next_hop[neighbour] = current  # next best step for EVERY hub
 
@@ -67,10 +67,8 @@ def path_maker(
     Return an empty list if no path exists.
     """
 
-    path: list[str] = []
+    path: list[str] = [start]
     current = start
-
-    path.append(start)
 
     while current != target:
         if current not in next_hop:

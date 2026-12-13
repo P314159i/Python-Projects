@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Iterator
 from PIL import ImageColor
 from src.Parsers.map_parser import MapParser
 from src.Parsers.parse_rules import Zones
@@ -30,9 +31,15 @@ def _drone_constructor(
 
 
 def drone_trafficing(map_path: Path) -> None:
-    """ simulate the drone movement based on the map provided """
+    """Run all turns immediately for the terminal."""
 
-    parser = MapParser(map_path)
+    for _ in simulation_turns(MapParser(map_path)):
+        pass
+
+
+def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
+    """Yield each turn's moving drones before updating their positions."""
+
     graph = Graph(parser)
     start_hub = parser.start_hub
     end_hub = parser.end_hub
@@ -276,6 +283,9 @@ def drone_trafficing(map_path: Path) -> None:
 
         if not queued_movements:
             raise RuntimeError("No drones can move")
+
+        # The GUI resumes this loop when the turn's animation finishes.
+        yield queued_movements
 
         execute_movements(
             queued_movements,

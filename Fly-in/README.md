@@ -2,8 +2,11 @@
 # Pi drones In a Nutshell!
 
  |Parsing maps [Parsers]|
+ 
     ↳|Algorithm and graph to navigate parsed drones through parsed hubs in a field constructed by Graph [DroneBrain]|
+
         ↳|Simulation of drones movement [Simluation]|
+
             ↳|Visulization of drone movement [Droning around]|
 
 

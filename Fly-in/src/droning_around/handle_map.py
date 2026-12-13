@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (
-    QWidget, QApplication, QComboBox,
+    QWidget, QApplication, QComboBox, QPushButton,
     QVBoxLayout, QLabel, QStackedWidget, QMessageBox
 )
 from pathlib import Path
@@ -56,12 +56,12 @@ def main_window() -> None:
     qmapPick.textActivated.connect(map_selection)
 
     qwidg.setLayout(layout)
-    qwidg.setObjectName("mainWindow")
-    qwidg.setStyleSheet("""
-        QWidget#mainWindow {
-            border-image: url("background.jpg") 0 0 0 0 stretch stretch;
-        }
-    """)
+    # qwidg.setObjectName("mainWindow")
+    # qwidg.setStyleSheet("""
+    #     QWidget#mainWindow {
+    #         border-image: url("background.jpg") 0 0 0 0 stretch stretch;
+    #     }
+    # """)
 
     title = QLabel("Pick   Your  Battle!", qwidg)
     title.setStyleSheet(
@@ -77,16 +77,45 @@ def main_window() -> None:
     layout.addStretch()
 
     stack = QStackedWidget()
+    stack.setObjectName("mainWindow")
+    stack.setStyleSheet("""
+        QStackedWidget#mainWindow {
+            border-image: url("background.jpg") 0 0 0 0 stretch stretch;
+        }
+    """)
     stack.addWidget(qwidg)
 
     def switch_to_map_page(parser: MapParser, stack: QStackedWidget) -> None:
         """Switch from the menu page to the selected map page."""
 
         canvas = MapGraph(parser)
+
+        def go_back() -> None:
+            """Return to the menu and remove the current map."""
+            stack.setCurrentWidget(qwidg)
+            stack.removeWidget(canvas)
+            canvas.deleteLater()
+
+        back = QPushButton("← Back", canvas)
+        back.setStyleSheet("""
+            QPushButton {
+                background-color: #103442;
+                color: #8de0bc;
+                border: 1px solid #8de0bc;
+                border-radius: 6px;
+                padding: 8px 16px;
+                font-size: 16px;
+            }
+            QPushButton:hover { background-color: #205366; }
+        """)
+        back.adjustSize()
+        back.move(20, 20)
+        back.clicked.connect(go_back)
+
         stack.addWidget(canvas)
         stack.setCurrentWidget(canvas)
 
     stack.setWindowOpacity(0.75)
-    stack.resize(1500, 1500)
+    stack.resize(2900, 2700)
     stack.show()
     qApp.exec()

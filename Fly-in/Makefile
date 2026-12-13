@@ -13,9 +13,12 @@ install:
 debug: install
 	@venv/bin/python -m pdb main.py
 
-lint:
-	@flake8 . --extend-exclude=venv,maps
-	@mypy . --exclude='(^|/)(venv|maps)/' --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+lint: install
+	@venv/bin/flake8 . --extend-exclude=venv,maps
+	@venv/bin/mypy . --exclude='(^|/)(venv|maps)/' \
+		--warn-return-any --warn-unused-ignores \
+		--ignore-missing-imports --disallow-untyped-defs \
+		--check-untyped-defs
 
 clean:
 	find . -path './venv' -prune -o \
