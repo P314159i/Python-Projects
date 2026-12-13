@@ -1,10 +1,30 @@
-.PHONY: run
+run: install
+	@venv/bin/python main.py
 
-run:
-	@if [ ! -d venv2 ]; then python3 -m venv venv2; fi
-	@if [ requirements.txt -nt venv2/.installed ] \
-	|| [ ! -f venv2/.installed ]; then \
-		venv2/bin/pip install -r requirements.txt && \
-		touch venv2/.installed; \
+install:
+	@if [ ! -d venv ]; then python3 -m venv venv; fi
+	@if [ requirements.txt -nt venv/.installed ] \
+	|| [ ! -f venv/.installed ]; then \
+		venv/bin/pip install -r requirements.txt && \
+		touch venv/.installed; \
 	fi
-	@venv2/bin/python main.py
+	@echo "To activate the venv, run: source venv/bin/activate"
+
+debug: install
+	@venv/bin/python -m pdb main.py
+
+lint:
+	@flake8 . --extend-exclude=venv,maps
+	@mypy . --exclude='(^|/)(venv|maps)/' --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+
+clean:
+	find . -path './venv' -prune -o \
+	\( \( -type d \( -name "__pycache__" -o \
+	-name ".mypy_cache" -o -name ".pytest_cache" \) \) -o \
+	\( -type f -name "*.pyc" \) \) \
+	-exec rm -rf {} +
+
+fclean: clean
+	rm -rf venv
+
+.PHONY: run  install debug lint clean fclean

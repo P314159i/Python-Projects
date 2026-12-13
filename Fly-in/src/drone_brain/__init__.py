@@ -1,3 +1,5 @@
+"""Graph construction and pathfinding algorithms."""
+
 from .graph import Graph
 from .dijkstra import dijkstra, path_maker
 

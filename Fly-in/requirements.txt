@@ -3,3 +3,5 @@ Pyside6
 graphviz
 fontpkg-orbitron
 pillow
+flake8
+mypy

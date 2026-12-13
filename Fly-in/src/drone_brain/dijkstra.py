@@ -8,20 +8,22 @@ def dijkstra(
             dict[str, int | float],
             dict[str, str]
             ]:
-    '''
+    """
     Smart ones go backwards!
 
     Calculate minimum movement costs and next hops towards the target.
     Perform Dijkstra's algorithm backwards from the target,
     preferring priority hubs when movement costs are equal.
-    '''
+    """
 
     totalCost_sofar: dict[str, int | float] = {}
     unvisited: set[str] = set(graph.neighbours.keys())
     next_hop: dict[str, str] = {}
 
     if target not in graph.neighbours:
-        raise ValueError(f"Wait... there is no '{target}' target hub to go to!")
+        raise ValueError(
+            f"Wait... there is no '{target}' target hub to go to!"
+        )
     for node in graph.neighbours:
         totalCost_sofar[node] = float("inf")
 
@@ -38,17 +40,17 @@ def dijkstra(
             if neighbour not in unvisited:
                 continue
 
-            new_totalCost_sofar = ( # from target to start backwards
-                totalCost_sofar[current] # acuumulted from current to trget
-                + graph.neighbours[neighbour][current] # moving cost of where we're at -> neighbour
-            )
+            new_totalCost_sofar = (  # from target to start backwards
+                totalCost_sofar[current]  # acuumulted from current to trget
+                + graph.neighbours[neighbour][current]
+            )  # cost of moving here -> neighbour
 
             if new_totalCost_sofar == totalCost_sofar[neighbour]:
                 if graph.hubs[current].zone == Zones.PRIORITY:
                     next_hop[neighbour] = current
             if new_totalCost_sofar < totalCost_sofar[neighbour]:
                 totalCost_sofar[neighbour] = new_totalCost_sofar
-                next_hop[neighbour] = current # stores next best step for EVERY hub
+                next_hop[neighbour] = current  # next best step for EVERY hub
 
     return totalCost_sofar, next_hop
 
@@ -57,13 +59,13 @@ def path_maker(
         start: str,
         target: str,
         next_hop: dict[str, str]
-    ) -> list[str]:
-    '''
+        ) -> list[str]:
+    """
     Its my matrix's keymaker!
 
     Build a path from the start hub to the target using next hops.
     Return an empty list if no path exists.
-    '''
+    """
 
     path: list[str] = []
     current = start

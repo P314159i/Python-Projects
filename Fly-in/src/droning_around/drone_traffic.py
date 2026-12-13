@@ -32,41 +32,25 @@ def _drone_constructor(
 def drone_trafficing(map_path: Path) -> None:
     """ simulate the drone movement based on the map provided """
 
-    try:
-        parser = MapParser(map_path)
-        parser.parse()
-
-    except FileNotFoundError:
-        raise SystemExit(f"Map file not found: {map_path}")
-
-    except PermissionError:
-        raise SystemExit(f"Permission denied: {map_path}")
-
-    except UnicodeDecodeError:
-        raise SystemExit("Invalid file encoding")
-
-    except OSError as e:
-        raise SystemExit(f"File error: {e}")
-
-    except ValueError as e:
-        raise SystemExit(f"Invalid map: {e}")
-
+    parser = MapParser(map_path)
     graph = Graph(parser)
-    start = parser.start_hub.name
-    end = parser.end_hub.name
+    start_hub = parser.start_hub
+    end_hub = parser.end_hub
+    drone_count = parser.num
 
+    if start_hub is None or end_hub is None or drone_count is None:
+        raise ValueError("Missing start, end, or drone count")
+
+    start = start_hub.name
+    end = end_hub.name
     totalCost_sofar, next_hop = dijkstra(graph, end)
     path = path_maker(start, end, next_hop)
 
-    try:
-        drones = _drone_constructor(parser.num.num, path)
-    except ValueError:
-        raise SystemExit("No path found towards the goal")
-
+    drones = _drone_constructor(drone_count.num, path)
 
     # how many drones inside each hub
     hub_occupied: dict[str, int] = {name: 0 for name in parser.hubs}
-    hub_occupied[start] = parser.num.num
+    hub_occupied[start] = drone_count.num
 
     # how many dornes inside each link
     link_occupied: dict[frozenset[str], int] = {}
@@ -83,7 +67,8 @@ def drone_trafficing(map_path: Path) -> None:
         """ Plan and queue feasible drone movements for the current turn """
 
         def find_alternative_hub(current: str) -> str | None:
-            """ Drones don't have to wait, they find alternative neighbour hubs """
+            """ Drones don't have to wait
+            they find alternative neighbour hubs """
 
             for n in graph.neighbours[current]:
                 occupied = (
@@ -96,7 +81,10 @@ def drone_trafficing(map_path: Path) -> None:
                     continue
                 if n != end and occupied >= parser.hubs[n].max_drone_capacity:
                     continue
-                if link_occupied[edge] >= parser.connections[edge].max_link_capacity:
+                if (
+                    link_occupied[edge]
+                    >= parser.connections[edge].max_link_capacity
+                ):
                     continue
                 if totalCost_sofar[n] >= totalCost_sofar[current]:
                     continue
@@ -113,7 +101,7 @@ def drone_trafficing(map_path: Path) -> None:
         # must arrive this turn.
         for drone in drones:
             if not drone.in_restricted:
-                continue # so skipps all initial state where al drones are in start, ebgins from 2nd round
+                continue
 
             next_hub = drone.next_hub
             if next_hub is None:
@@ -156,12 +144,13 @@ def drone_trafficing(map_path: Path) -> None:
                 )
 
                 hub_full = (
-                    next_hub != end
-                    and total_hub_occupied >= parser.hubs[next_hub].max_drone_capacity
+                    total_hub_occupied
+                    >= parser.hubs[next_hub].max_drone_capacity
                 )
 
                 link_full = (
-                    link_occupied[edge] >= parser.connections[edge].max_link_capacity
+                    link_occupied[edge]
+                    >= parser.connections[edge].max_link_capacity
                 )
 
                 if hub_full or link_full:
@@ -178,7 +167,10 @@ def drone_trafficing(map_path: Path) -> None:
 
             edge = frozenset((current, next_hub))
 
-            if (link_occupied[edge] >= parser.connections[edge].max_link_capacity):
+            if (
+                link_occupied[edge]
+                >= parser.connections[edge].max_link_capacity
+            ):
                 continue
 
             planned_hub_occupied[current] -= 1
@@ -195,9 +187,18 @@ def drone_trafficing(map_path: Path) -> None:
         for hub in planned_hub_occupied:
             if hub in (start, end):
                 continue
-            total_hub_occupied = planned_hub_occupied[hub] + planned_hub_reserved[hub]
-            if not (0 <= total_hub_occupied <= parser.hubs[hub].max_drone_capacity):
-                raise AssertionError
+            total_hub_occupied = (
+                planned_hub_occupied[hub] + planned_hub_reserved[hub]
+            )
+            if not (
+                0 <= total_hub_occupied
+                <= parser.hubs[hub].max_drone_capacity
+            ):
+                raise AssertionError(
+                    f"Invalid occupancy at hub '{hub}': "
+                    f"{total_hub_occupied} drones, "
+                    f"capacity: {parser.hubs[hub].max_drone_capacity}"
+                    )
 
         return (
             queued_movements,
@@ -211,7 +212,8 @@ def drone_trafficing(map_path: Path) -> None:
         color = parser.hubs[hub].color
 
         try:
-            r, g, b = ImageColor.getcolor(color or "white", "RGB")
+            rgb = ImageColor.getrgb(color or "white")
+            r, g, b = rgb[0], rgb[1], rgb[2]
         except ValueError:
             r, g, b = 255, 255, 255
 
@@ -222,7 +224,9 @@ def drone_trafficing(map_path: Path) -> None:
         planned_hub_occupied: dict[str, int],
         planned_hub_reserved: dict[str, int]
     ) -> None:
-        """ Apply planned movements, update drone and hub state, print the turn """
+        """ Apply planned movements,
+        update drone and hub state,
+        print the turn """
 
         for drone in queued_movements:
             next_hub = drone.next_hub
@@ -260,9 +264,15 @@ def drone_trafficing(map_path: Path) -> None:
         hub_reserved.update(planned_hub_reserved)
 
     turn = 0
-    while not all(drone.current_hub == end for drone in drones): # while not all drones are at the end!!
-        # while any (balh != end for blah) # while u still found any drones that arent' at the end
-        queued_movements, planned_hub_occupied, planned_hub_reserved = plan_movements()
+    while not all(drone.current_hub == end for drone in drones):
+        # while not all drones are at the end!
+        # while any (balh != end for blah)
+        # while u still found any drones that arent' at the end
+        (
+            queued_movements,
+            planned_hub_occupied,
+            planned_hub_reserved
+        ) = plan_movements()
 
         if not queued_movements:
             raise RuntimeError("No drones can move")
@@ -274,8 +284,4 @@ def drone_trafficing(map_path: Path) -> None:
         )
         turn += 1
 
-
-# later show errors in smulation window 
-
-# if __name__ == "__main__":
-#     drone_trafficing(Path("test.txt"))
+    print(f"\nTotal turns: {turn}")

@@ -1,17 +1,30 @@
-from PySide6.QtWidgets import QWidget, QApplication, QComboBox, QVBoxLayout, QLabel
+from PySide6.QtWidgets import (
+    QWidget, QApplication, QComboBox,
+    QVBoxLayout, QLabel, QStackedWidget, QMessageBox
+)
 from pathlib import Path
 from PySide6.QtCore import Qt
 from .map_utils import map_list, parse_map_selected
 import fontpkg
 from PySide6.QtGui import QFontDatabase
+from src.Parsers.map_parser import MapParser
+from .draw_map import MapGraph
 
 
 def main_window() -> None:
-    ''' main window, drop-down menus'''
-
-    folder_link: dict[str, list[Path]] = map_list()
+    """ main window, drop-down menus, user's map selection, then graph"""
 
     qApp = QApplication([])
+
+    try:
+        folder_link: dict[str, list[Path]] = map_list()
+    except OSError as e:
+        QMessageBox.critical(None, "Map Error! Where are the maps?", str(e))
+        return
+    if not any(folder_link.values()):
+        QMessageBox.warning(None, "Map Error!", "No maps found.")
+        return
+
     qwidg = QWidget()
     layout = QVBoxLayout()
     QFontDatabase.addApplicationFont(str(fontpkg.path("orbitron")))
@@ -25,38 +38,55 @@ def main_window() -> None:
     qmapPick.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
     qmapPick.hide()
 
-    map_selected = lambda map: (
-        qmapPick.clear(),
-        qmapPick.addItems([map_path.name for map_path in folder_link[map]]),
+    def diff_selection(difficulty: str) -> None:
+        qmapPick.clear()
+        qmapPick.addItems(
+            [map_path.name for map_path in folder_link[difficulty]]
+        )
         qmapPick.show()
-    )
 
-    qdiffPick.currentTextChanged.connect(map_selected)
-    qmapPick.textActivated.connect(
-        lambda filename: parse_map_selected((Path("maps") / qdiffPick.currentText() / filename), 
-            qwidg))
+    qdiffPick.currentTextChanged.connect(diff_selection)
+
+    def map_selection(filename: str) -> None:
+        path = Path("maps") / qdiffPick.currentText() / filename
+        parser = parse_map_selected(path, stack)
+        if parser is not None:
+            switch_to_map_page(parser, stack)
+
+    qmapPick.textActivated.connect(map_selection)
 
     qwidg.setLayout(layout)
     qwidg.setObjectName("mainWindow")
     qwidg.setStyleSheet("""
-        QWidget#mainWindow {border-image: url("background.jpg") 0 0 0 0 stretch stretch;}
+        QWidget#mainWindow {
+            border-image: url("background.jpg") 0 0 0 0 stretch stretch;
+        }
     """)
-    qwidg.setWindowOpacity(0.75)
-    qwidg.resize(1500, 1500)
 
     title = QLabel("Pick   Your  Battle!", qwidg)
-    title.move(570, 400)
     title.setStyleSheet(
-        "font-size: 38px; font-weight: bold; font-family: 'Orbitron'; color: #8de0bc;"
+        "font-size: 38px; font-weight: bold; "
+        "font-family: 'Orbitron'; color: #8de0bc;"
     )
-    title.adjustSize()
 
     layout.addSpacing(470)
-    # layout.addWidget(title, alignment=Qt.AlignmentFlag.AlignHCenter)
+    layout.addWidget(title, alignment=Qt.AlignmentFlag.AlignHCenter)
     layout.addWidget(qdiffPick, alignment=Qt.AlignmentFlag.AlignHCenter)
     layout.addSpacing(10)
     layout.addWidget(qmapPick, alignment=Qt.AlignmentFlag.AlignHCenter)
     layout.addStretch()
 
-    qwidg.show()
+    stack = QStackedWidget()
+    stack.addWidget(qwidg)
+
+    def switch_to_map_page(parser: MapParser, stack: QStackedWidget) -> None:
+        """Switch from the menu page to the selected map page."""
+
+        canvas = MapGraph(parser)
+        stack.addWidget(canvas)
+        stack.setCurrentWidget(canvas)
+
+    stack.setWindowOpacity(0.75)
+    stack.resize(1500, 1500)
+    stack.show()
     qApp.exec()

@@ -1,58 +1,44 @@
 import sys
-import glob
 from pathlib import Path
-from src.droning_around import handle_map
-from src.simulation.drone_traffic import drone_trafficing
-
+from src.droning_around import drone_trafficing
 
 if __name__ == "__main__":
 
-    folders = [p for p in Path("maps").rglob("*") if p.is_dir()]
-    difficulty = input(f"Hit me! How difficult? [easy], [medium], [hard], [challender]: ")
-    for f in folders:
-        if difficulty == f.name:
-            print(f"\nᯓ★{str(difficulty).upper()}!\n")
-            break
-    else:
-        print("\n...try again, you dyslexic.\n")
-        sys.exit(0)
-    
-    for f in folders:
-        maps = [m for m in f.glob("*.txt")]
-        map = input(f"Choose a map: {[m.name.strip('.txt') for m in maps]}: ")
-        for m in maps:
-            if map in m.name.strip('.txt'):
-                path = Path(map)
+    folders = [p.name for p in Path("maps").rglob("*") if p.is_dir()]
+    flag = True
+    print(f"\n{"*" * 45}\n")
+
+    while flag:
+        difficulty = input(f"\nHit me! How difficult? {folders}: ")
+        for f in folders:
+            if difficulty == f:
+                print(f"\nᯓ★ {difficulty.upper()}!\n")
+                flag = False
                 break
-    print(path)
+        else:
+            print("\n\n\n...try again, you dyslexic.\n")
 
+    path = None
+    maps = [m for m in (Path("maps") / difficulty).glob("*.txt")]
+    while path is None:
+        map = input(f"Choose a map: {[m.stem[3:] for m in maps]}: ")
+        path = next((m for m in maps if map == m.stem[3:]), None)
+        if path is not None:
+            try:
+                drone_trafficing(path)
+            except (RuntimeError, AssertionError) as e:
+                sys.exit(str(e))
+            except FileNotFoundError:
+                raise SystemExit(f"Map file not found: {path}")
+            except PermissionError:
+                raise SystemExit(f"Permission denied: {path}")
+            except UnicodeDecodeError:
+                raise SystemExit("Invalid file encoding")
+            except OSError as e:
+                raise SystemExit(f"File error: {e}")
+            except ValueError as e:
+                raise SystemExit(f"Invalid map: {e}")
+            break
+        print("\n...try again, you dyslexic.\n")
 
-
-# # Linear path: A single route.
-# # Fork: A route splitting into multiple branches.
-# # Bottleneck: A narrow passage with limited capacity.
-# # Dead end: A route that leads nowhere.
-# # Circular loop: A route containing a cycle.
-# # Maze: Multiple interconnected routes.
-# # Priority puzzle: Routes involving preferred hubs.
-# # deadlck
-
-
-# main.py
-# └── calls drone_trafficing()
-#     └── src/simulation/drone_traffic.py
-#         ├── reads and validates the map
-#         │   └── src/Parsers/map_parser.py
-#         │       └── src/Parsers/parse_rules.py  (map data types and validation)
-#         ├── builds the map graph
-#         │   └── src/drone_brain/graph.py
-#         ├── finds routes
-#         │   └── src/drone_brain/dijkstra.py
-#         └── creates and moves drones
-#             └── src/simulation/simul_rules.py
-
-# src/droning_around/handle_map.py
-# └── src/droning_around/map_utils.py
-#     ├── uses src/Parsers/map_parser.py
-#     └── src/droning_around/drone_around.py
-#         └── src/droning_around/draw_map.py
+    print("\n...done!\n")

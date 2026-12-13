@@ -25,21 +25,51 @@
 
     . You can get excited here (I didn't) finally the snapshots are put into sequencial movements, in a charming visual just for you!
 
-        drone_around.py is the file where movements happen. It takes data from handle_map.py, map_utils.py and draw_map.py.
-
-        The hanlde_map.py takes you to the graphical interface with main window. It lets you choose the difficulty level and map, while map_utils.py uses map_list() to find the available maps from map folder, and parse_map_selected() to parse your chosen map.
+        The hanlde_map.py takes you to the graphical interface with main window and graph window. It lets you choose the difficulty level and map file you want to be shown. map_utils.py are the utility functions to to find the available maps from map folders, and parse_map_selected() to parse your chosen map.
 
         draw_map.py implements the movements as MapCanvas class. The selected map is parsed in parse_map_selected(), passed to drone_move(), and then passed to MapCanvas(parser);
         
+add these to later ons
+        <!-- # {b-a} == {a, b}: connection
+        self.connections: dict[frozenset[str], Connection] = parser.connections
+        # con.a con.b cost[a->b] - b's cost
+        self.neighbours: dict[str, dict[str, int]] = {} -->
         
+<!-- # # Linear path: A single route.
+# # Fork: A route splitting into multiple branches.
+# # Bottleneck: A narrow passage with limited capacity.
+# # Dead end: A route that leads nowhere.
+# # Circular loop: A route containing a cycle.
+# # Maze: Multiple interconnected routes.
+# # Priority puzzle: Routes involving preferred hubs.
+# # deadlck
 
+
+# main.py
+# └── calls drone_trafficing()
+#     └── src/simulation/drone_traffic.py
+#         ├── reads and validates the map
+#         │   └── src/Parsers/map_parser.py
+#         │       └── src/Parsers/parse_rules.py  (map data types and validation)
+#         ├── builds the map graph
+#         │   └── src/drone_brain/graph.py
+#         ├── finds routes
+#         │   └── src/drone_brain/dijkstra.py
+#         └── creates and moves drones
+#             └── src/simulation/simul_rules.py
+
+# src/droning_around/handle_map.py
+# └── src/droning_around/map_utils.py
+#     ├── uses src/Parsers/map_parser.py
+#     └── src/droning_around/drone_around.py
+#         └── src/droning_around/draw_map.py
 
 Reverse Dijkstra calculates costs in this order:
 1. d → target
 2. c → d → target
 3. b → c → d → target
 4. a → b → c → d → target
-5. start → a → b → c → d → target
+5. start → a → b → c → d → target -->
 
 
 # Glossary: Classes, variables, attributes, methods and functions, what what they do

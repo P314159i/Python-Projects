@@ -5,30 +5,24 @@ from .parse_rules import Hubs, Zones, Num, Connection
 
 
 class MapParser:
-    '''Receives and validates a Fly-in map file.'''
+    """Receives and validates a Fly-in map file."""
 
     def __init__(self, path: str | Path) -> None:
         self.path = path
         self.num: Num | None = None
         self.start_hub: Hubs | None = None
         self.end_hub: Hubs | None = None
-        self.hub_name_dup: set[str] = set()
         self.hubs: dict[str, Hubs] = {}
         self.hub_lines: dict[str, int] = {}
         self.connections: dict[frozenset[str], Connection] = {}
         self.error: list[tuple[str, str]] = []
         self._parsed = False
-        # try:
         with open(path, "r") as file:
             self.lines = file.readlines()
-        # except FileNotFoundError:
-        #     raise SystemExit(f"Map file not found: {self.path}")
-        # except PermissionError:
-        #     raise SystemExit(f"You don't have permission to open the map file {self.path} nana")
-            
+        self.parse()
 
     def parse(self) -> None:
-        '''Parses the entire map.'''
+        """Parses the entire map."""
 
         if not self._parsed:
             self._parse_drone()
@@ -45,7 +39,7 @@ class MapParser:
             raise ValueError(messages)
 
     def _parse_drone(self) -> None:
-        '''Reads and validates the drone count.'''
+        """Reads and validates the drone count."""
 
         first_line_num: int | None = None
 
@@ -113,20 +107,18 @@ class MapParser:
                 ))
 
     def _parse_hubs(self) -> None:
-        '''Read and validate hub definitions.'''
+        """Read hub definitions and check for both endpoints."""
 
         for line_num, line in enumerate(self.lines, 1):
             line = line.split("#", 1)[0].strip()
-
-            if not line or not line.startswith(
-                ("start_hub", "end_hub", "hub")):
+            if not line.startswith(("start_hub", "end_hub", "hub")):
                 continue
 
             match = re.fullmatch(
                 r"(start_hub|end_hub|hub):\s+"
                 r"([^\s-]+)\s+(-?\d+)\s+(-?\d+)"
-                r"(?:\s+\[([^\[\]]+)\])?", line)
-
+                r"(?:\s+\[([^\[\]]+)\])?", line
+            )
             if match is None:
                 self.error.append((
                     "ValueError",
@@ -134,98 +126,16 @@ class MapParser:
                 ))
                 continue
 
-            hub_type = match.group(1)
-            name = match.group(2)
-            x = int(match.group(3))
-            y = int(match.group(4))
-            mdata: list[str] = (match.group(5) or "").split()
-            metadata: dict[str, str] = {}
-            max_drone_capacity: int | float = 0
-            flag: str = ""
-
-            for data in mdata:
-                pair = re.fullmatch(
-                    r"(zone|color|max_drones)=([^=]+)", data
-                    )
-                if  pair is None or pair.group(1) in metadata:
-                    self.error.append((
-                        "ValueError",
-                        f"[{line_num}: {line}] Invalid metadata"
-                    ))
-                    flag = "invalid metadata"
-                    break
-
-                metadata[pair.group(1)] = pair.group(2)
-
-            if flag != "":
-                continue # don't bother categorizing wong metadata
-
-            try:
-                zone = Zones(metadata.get("zone", "normal"))
-
-                if hub_type == "hub":
-                    max_drone_capacity = int(metadata.get("max_drones", "1"))
-
-                elif hub_type in ["start_hub", "end_hub"]:
-                    max_drone_capacity = float("inf")
-
-            except ValueError:
-                self.error.append((
-                    "ValueError",
-                    f"[{line_num}] Invalid metadata"
-                ))
+            hub_type, name, x, y, tags = match.groups("")
+            metadata = self._parse_metadata(tags.split(), line_num, line)
+            if metadata is None:
                 continue
 
-            color = metadata.get("color")
-
-            try:
-                hub = Hubs(
-                    name=name,
-                    x=x,
-                    y=y,
-                    zone=zone,
-                    color=color,
-                    max_drone_capacity=max_drone_capacity
-                )
-            except ValidationError as err:
-                for issue in err.errors():
-                    self.error.append((
-                        "ValidationError",
-                        f"[{line_num}] "
-                        f"{issue['loc']}: {issue['msg']}"
-                    ))
-                continue
-
-            if hub_type == "start_hub" and self.start_hub is not None:
-                self.error.append((
-                    "ValueError",
-                    f"[{line_num}: {line}] Duplicate start hub"
-                ))
-                continue
-
-            if hub_type == "end_hub" and self.end_hub is not None:
-                self.error.append((
-                    "ValueError",
-                    f"[{line_num}: {line}] Duplicate end hub"
-                ))
-                continue
-
-            if name in self.hub_name_dup:
-                self.error.append((
-                    "ValueError",
-                    f"[{line_num}: {line}] Duplicate hub name: {name}"
-                ))
-                continue
-
-            self.hub_name_dup.add(name)
-            self.hubs[name] = hub
-            self.hub_lines[name] = line_num
-
-            if hub_type == "start_hub":
-                self.start_hub = hub
-
-            if hub_type == "end_hub":
-                self.end_hub = hub
+            hub = self._validate_hub(
+                hub_type, name, int(x), int(y), metadata, line_num
+            )
+            if hub is not None:
+                self._register_hub(hub_type, hub, line_num, line)
 
         if self.start_hub is None:
             self.error.append((
@@ -239,8 +149,97 @@ class MapParser:
                 f"[{len(self.lines) + 1}] No end hub found"
             ))
 
+    def _parse_metadata(
+        self, tags: list[str], line_num: int, line: str
+    ) -> dict[str, str] | None:
+        """Parse hub tags and reject unknown or duplicate keys."""
+
+        metadata: dict[str, str] = {}
+        for tag in tags:
+            pair = re.fullmatch(r"(zone|color|max_drones)=([^=]+)", tag)
+            if pair is None or pair.group(1) in metadata:
+                self.error.append((
+                    "ValueError",
+                    f"[{line_num}: {line}] Invalid metadata"
+                ))
+                return None
+
+            metadata[pair.group(1)] = pair.group(2)
+
+        return metadata
+
+    def _validate_hub(
+        self, hub_type: str, name: str, x: int, y: int,
+        metadata: dict[str, str], line_num: int
+    ) -> Hubs | None:
+        """Apply zone and capacity rules and build a validated hub."""
+
+        try:
+            zone = Zones(metadata.get("zone", "normal"))
+            max_drone_capacity: int | float
+            if hub_type == "hub":
+                max_drone_capacity = int(metadata.get("max_drones", "1"))
+            else:
+                max_drone_capacity = float("inf")
+        except ValueError:
+            self.error.append((
+                "ValueError",
+                f"[{line_num}] Invalid metadata"
+            ))
+            return None
+
+        try:
+            return Hubs(
+                name=name,
+                x=x,
+                y=y,
+                zone=zone,
+                color=metadata.get("color"),
+                max_drone_capacity=max_drone_capacity
+            )
+        except ValidationError as err:
+            for issue in err.errors():
+                self.error.append((
+                    "ValidationError",
+                    f"[{line_num}] {issue['loc']}: {issue['msg']}"
+                ))
+            return None
+
+    def _register_hub(
+        self, hub_type: str, hub: Hubs, line_num: int, line: str
+    ) -> None:
+        """Reject duplicates and store the hub and its source line."""
+
+        if hub_type == "start_hub" and self.start_hub is not None:
+            self.error.append((
+                "ValueError",
+                f"[{line_num}: {line}] Duplicate start hub"
+            ))
+            return
+
+        if hub_type == "end_hub" and self.end_hub is not None:
+            self.error.append((
+                "ValueError",
+                f"[{line_num}: {line}] Duplicate end hub"
+            ))
+            return
+
+        if hub.name in self.hubs:
+            self.error.append((
+                "ValueError",
+                f"[{line_num}: {line}] Duplicate hub name: {hub.name}"
+            ))
+            return
+
+        self.hubs[hub.name] = hub
+        self.hub_lines[hub.name] = line_num
+        if hub_type == "start_hub":
+            self.start_hub = hub
+        elif hub_type == "end_hub":
+            self.end_hub = hub
+
     def _parse_connections(self) -> None:
-        '''Read and validate connections.'''
+        """Read and validate connections."""
 
         for line_num, line in enumerate(self.lines, 1):
             line = line.split("#", 1)[0].strip()
@@ -349,17 +348,15 @@ class MapParser:
                     f"[{line_num}: {line}] Unknown line"
                 ))
 
+# def main() -> None:
+#     parser = MapParser("thest.txt")
 
+#     for i in range(2):
+#         try:
+#             parser.parse()
+#             print("Parsing successful")
+#         except ValueError as e:
+#             print(e)
 
-def main() -> None:
-    parser = MapParser("thest.txt")
-
-    for i in range(2):
-        try:
-            parser.parse()
-            print("Parsing successful")
-        except ValueError as e:
-            print(e)
-
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__":
+#     main()

@@ -1,3 +1,5 @@
+"""Map parsing and input validation."""
+
 from .map_parser import MapParser
 from .parse_rules import Zones, Hubs, Connection
 
