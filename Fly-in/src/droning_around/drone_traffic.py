@@ -74,10 +74,11 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
 ]:
         """ Plan and queue feasible drone movements for the current turn """
 
-        def find_alternative_hub(current: str) -> str | None:
+        def find_alternative_hub(drone: Drone) -> str | None:
             """ Drones don't have to wait
             they find alternative neighbour hubs """
 
+            current = drone.current_hub
             for n in graph.neighbours[current]:
                 occupied = (
                     planned_hub_occupied[n]
@@ -94,8 +95,13 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
                     >= parser.connections[edge].max_link_capacity
                 ):
                     continue
-                if totalCost_sofar[n] >= totalCost_sofar[current]:
+                if totalCost_sofar[n] > totalCost_sofar[current]:
                     continue
+                if totalCost_sofar[n] == totalCost_sofar[current]:
+                    visited = drone.path[:drone.path.index(current) + 1]
+                    route = path_maker(n, end, next_hop)
+                    if set(visited).intersection(route):
+                        continue
                 return n
             return None
 
@@ -162,7 +168,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
                 )
 
                 if hub_full or link_full:
-                    alter_hub = find_alternative_hub(current)
+                    alter_hub = find_alternative_hub(drone)
 
                     if alter_hub is None:
                         continue

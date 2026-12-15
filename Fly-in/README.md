@@ -2,25 +2,28 @@
 
 # [Description] Pi drones In a Nutshell!
 
- |Parsing maps [Parsers]|
- 
-    ↳|Algorithm and graph to navigate parsed drones through parsed hubs in a field constructed by Graph [DroneBrain]|
+```text
+ |Parsing maps [Parser]|
 
-        ↳|Simulation of drones movement [Simluation]|
+    ↳|Algorithm Reversed Dijkstra and Graph [drone_brain]|
 
-            ↳|Visulization of drone movement [Droning around]|
+        ↳|Movement Simulation and Visulization [droning_around]|
+```
 
 
     . Parsing reads all maps through class MapParser in map_parser.py, validates parsed data, and stored in attributes.
         Class MapParser can be instantiated and used for any map (duh).
         File parser_rules.py consists of Pydantic models for hubs, different hub zones, hub connections, and number of hubs,
-        to easily define and apply rules (Fields) on the attributes.
+        to easily define and apply rules (Fields) on the attributes. Although now I see it as redundant validation check and
+        would have used @dataclass instead, as the regex and MapParser already validate most of the inputs.
 
-    . Algorithm is a reversed dijkstra that starts from the target hub, towards the known goal, avoiding dead-end paths.
-        Graph is not really constucitng a field tbh, it constructs a dictionary of neighbouring hubs with their zone costs.
+    . Algorithm is a reversed dijkstra that starts from the end hub, towards the known start hub, therefor by default I would be 
+        avoiding the paths leading to dead-ends [klaar?].
+        Graph constructs a dictionary of neighbouring hubs, along with their zone costs.
 
-    . Simulation was the hardest part, where you are given the map data, parsed and analyzed, now ready to define movements.
-        My drone pydantic model basically makes a connection between drones and hubs and "path".
+    . Simulation was the hardest part, where you are given the map data, parsed and analyzed, now ready to plan your movements.
+        My drone pydantic is a model to construct drones with features "name", "current hub" and the "shortest path". Later on,
+        drones will update their current hub at each turn, and will update the path they take at each turn if they find a faster route.
 
         But don't get too excited yet (I did) nothing's moving here; only planning, taking snapshots of each turn of movements.
         drone_trafficing is a long function with many nested functions of planning and executing movements into queue_movements list of drones. It also makes the list with limitaions of hubs and links and zone restrictoins considered.
@@ -186,3 +189,37 @@ These are especially important for understanding your simulation.
 
 
 # [Visual Representation]
+
+
+<!-- Pi searches rnadom:
+ What you're describing is called **mind uploading**, also known as **whole brain emulation (WBE)**.
+
+The theoretical process would involve:
+
+1. **Scanning your brain** — mapping roughly 86 billion neurons and their connections.
+2. **Digitizing your brain** — capturing memories, personality, and neural activity.
+3. **Simulating your brain** — running a digital reconstruction on a powerful computer.
+4. **Maintaining your digital existence** — using virtual environments, robotic bodies, and backups.
+
+### How close are we?
+
+- Scientists have [mapped an entire adult fruit fly brain](https://www.nih.gov/news-events/nih-research-matters/complete-wiring-map-adult-fruit-fly-brain).
+- Brain-computer interfaces can [decode imagined speech](https://www.ninds.nih.gov/news-events/news/press-releases/decoding-inner-speech-brain-signals).
+- Nobody has successfully uploaded a human consciousness.
+
+### The biggest problem
+
+Even if we perfectly copied your brain, **would you wake up inside the computer, or would a copy of you wake up believing it's you?**
+
+One theoretical alternative is **gradual neural replacement**, where biological neurons are individually replaced with artificial equivalents while maintaining continuous consciousness. This remains entirely speculative.
+
+If you're interested in working toward this as a programmer, study:
+
+- Computational neuroscience
+- Artificial intelligence
+- Connectomics
+- Neuromorphic computing
+- Brain-computer interfaces
+- High-performance computing
+
+You could already start building a digital version of your personality using AI, personal memories, journals, and voice recordings. That would be a digital replica, though. Actual immortality remains an unsolved scientific problem. -->

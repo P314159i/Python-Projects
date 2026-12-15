@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsPixmapItem, QMessageBox
 )
 from PySide6.QtGui import QPen, QColor, QBrush, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QFont, QKeySequence, QShortcut
 from PySide6.QtCore import QVariantAnimation
 from .drone_traffic import simulation_turns
 from .drone_utils import Drone
@@ -43,6 +44,12 @@ class MapGraph(QGraphicsView):
         edges: list[list[str]] = []
         icon = QPixmap("dd.png").scaled(30, 30)
 
+        labels = self.scene_map.createItemGroup([])
+        self.name_shortcut = QShortcut(QKeySequence("N"), self)
+        self.name_shortcut.activated.connect(
+            lambda: labels.setVisible(not labels.isVisible())
+        )
+
         for line in self.layout_data.splitlines():
             parts = line.split()
             if parts[0] == "node":
@@ -53,6 +60,13 @@ class MapGraph(QGraphicsView):
                 )
                 name = self.hub_names[int(parts[1])]
                 self.positions[name] = (x, y)
+                label = self.scene_map.addSimpleText(name, QFont("Orbitron", 7))
+                label.setBrush(QBrush(pen.color()))
+                label.setPos(
+                    x - label.boundingRect().width() / 2,
+                    y + height / 2 + 3
+                )
+                labels.addToGroup(label)
 
             elif parts[0] == "edge":
                 edges.append(parts)
@@ -73,7 +87,7 @@ class MapGraph(QGraphicsView):
         self.turns = simulation_turns(parser)
         self.moving: list[Drone] = []
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(1500)
+        self.anim.setDuration(400)
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
         self.anim.valueChanged.connect(self._move_drones)

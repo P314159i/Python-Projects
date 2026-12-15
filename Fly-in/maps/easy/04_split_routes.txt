@@ -1,0 +1,68 @@
+# Six parallel routes feed three junctions and a shared bottleneck
+nb_drones: 24
+
+start_hub: start 0 0 [color=green]
+hub: a1 3 10 [color=deepskyblue zone=restricted]
+hub: a2 6 10 [color=deepskyblue]
+hub: a3 9 10 [color=deepskyblue]
+hub: a4 12 10 [color=deepskyblue]
+hub: b1 3 6 [color=cyan]
+hub: b2 6 6 [color=cyan]
+hub: b3 9 6 [color=cyan]
+hub: b4 12 6 [color=cyan]
+hub: c1 3 2 [color=violet]
+hub: c2 6 2 [color=violet]
+hub: c3 9 2 [color=violet]
+hub: c4 12 2 [color=violet]
+hub: d1 3 -2 [color=gold]
+hub: d2 6 -2 [color=gold]
+hub: d3 9 -2 [color=gold]
+hub: d4 12 -2 [color=gold]
+hub: e1 3 -6 [color=orange]
+hub: e2 6 -6 [color=orange]
+hub: e3 9 -6 [color=orange]
+hub: e4 12 -6 [color=orange]
+hub: f1 3 -10 [color=salmon]
+hub: f2 6 -10 [color=salmon]
+hub: f3 9 -10 [color=salmon]
+hub: f4 12 -10 [color=salmon]
+hub: join1 15 8 [color=white max_drones=1]
+hub: join2 15 0 [color=white max_drones=1 zone=restricted]
+hub: join3 15 -8 [color=white max_drones=1]
+hub: merge 18 0 [color=yellow max_drones=1]
+end_hub: goal 21 0 [color=red]
+
+connection: start-a1
+connection: a1-a2
+connection: a2-a3
+connection: a3-a4
+connection: a4-join1
+connection: start-b1
+connection: b1-b2
+connection: b2-b3
+connection: b3-b4
+connection: b4-join1
+connection: start-c1
+connection: c1-c2
+connection: c2-c3
+connection: c3-c4
+connection: c4-join2
+connection: start-d1
+connection: d1-d2
+connection: d2-d3
+connection: d3-d4
+connection: d4-join2
+connection: start-e1
+connection: e1-e2
+connection: e2-e3
+connection: e3-e4
+connection: e4-join3
+connection: start-f1
+connection: f1-f2
+connection: f2-f3
+connection: f3-f4
+connection: f4-join3
+connection: join1-merge [max_link_capacity=1]
+connection: join2-merge [max_link_capacity=1]
+connection: join3-merge [max_link_capacity=1]
+connection: merge-goal [max_link_capacity=1]
