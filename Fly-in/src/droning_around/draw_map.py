@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsPixmapItem, QMessageBox
 )
 from PySide6.QtGui import QPen, QColor, QBrush, QPainter, QPainterPath, QPixmap
-from PySide6.QtGui import QFont, QKeySequence, QShortcut
+from PySide6.QtGui import QFont
 from PySide6.QtCore import QVariantAnimation
 from .drone_traffic import simulation_turns
 from .drone_utils import Drone
@@ -30,7 +30,7 @@ class MapGraph(QGraphicsView):
         count = self.parser.num
         self.graph = graphviz.Graph(engine="dot")
         self.build_graph()
-        # pipe is in bytes decode turns it into str
+        # pipe is in bytes, decode turns it into str
         self.layout_data = self.graph.pipe(format="plain").decode()
         self.scene_map = QGraphicsScene(self)  # base window view graph canvas
         self.setScene(self.scene_map)  # canvas contain graph drawing
@@ -45,10 +45,6 @@ class MapGraph(QGraphicsView):
         icon = QPixmap("dd.png").scaled(30, 30)
 
         labels = self.scene_map.createItemGroup([])
-        self.name_shortcut = QShortcut(QKeySequence("N"), self)
-        self.name_shortcut.activated.connect(
-            lambda: labels.setVisible(not labels.isVisible())
-        )
 
         for line in self.layout_data.splitlines():
             parts = line.split()
@@ -66,8 +62,6 @@ class MapGraph(QGraphicsView):
                     x - label.boundingRect().width() / 2,
                     y + height / 2 + 3
                 )
-                labels.addToGroup(label)
-
             elif parts[0] == "edge":
                 edges.append(parts)
 
@@ -87,7 +81,7 @@ class MapGraph(QGraphicsView):
         self.turns = simulation_turns(parser)
         self.moving: list[Drone] = []
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(400)
+        self.anim.setDuration(700)
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
         self.anim.valueChanged.connect(self._move_drones)

@@ -110,21 +110,22 @@ Reverse Dijkstra calculates costs in this order:
 
 ## ** Main simulation variables **
 
-| Variable         | What it stores                                                                   |
-| ---------------  | -------------------------------------------------------------------------------- |
-| `map_path`       | Location of the input map file.                                                  |
-| `parser`         | Parsed map information, including hubs and connections.                          |
-| `graph`          | Graph constructed from the parsed map.                                           |
-| `start`          | Starting hub name.                                                               |
-| `end`            | Destination hub name.                                                            |
-| `totalCost_sofar'| Dictionary for each hub to its minimum remaining movement cost to the goal       |
-| `next_hop`       | Routing information returned by Dijkstra.                                        |
-| `path`           | Ordered list of hub names forming a route.                                       |
-| `drones`         | List of all Drone objects.                                                       |
-| `hub_occupied`   | Number of drones currently inside each hub.                                      |
-| `link_occupied`  | Number of drones using or allocated to each connection during the current turn.  |
-| `hub_reserved`   | Number of spaces reserved for incoming drones travelling toward restricted hubs. |
-| `turn`           | Number of completed simulation turns.                                            |
+| Variable          | What it stores                                                                   |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `map_path`        | Location of the input map file.                                                  |
+| `parser`          | Parsed map information, including hubs and connections.                          |
+| `graph`           | Graph constructed from the parsed map.                                           |
+| `graph.neighbours`| Maps hub to its direct neighbours and the cost in turns to enter each one.       F|
+| `start`           | Starting hub name.                                                               |
+| `end`             | Destination hub name.                                                            |
+| `totalCost_sofar' | Dictionary for each hub to its minimum remaining movement cost to the goal       |
+| `next_hop`        | Routing information returned by Dijkstra.                                        |
+| `path`            | Ordered list of hub names forming a route.                                       |
+| `drones`          | List of all Drone objects.                                                       |
+| `hub_occupied`    | Number of drones currently inside each hub.                                      |
+| `link_occupied`   | Number of drones using or allocated to each connection during the current turn.  |
+| `hub_reserved`    | Number of spaces reserved for incoming drones travelling toward restricted hubs. |
+| `turn`            | Number of completed simulation turns.                                            |
 
 ## ** Planning variables **
 
@@ -162,6 +163,26 @@ These are especially important for understanding your simulation.
 | `parser.hubs[hub].max_drone_capacity`        | Maximum occupancy of that hub.
 | `parser.connections[edge].max_link_capacity` | Maximum simultaneous use of that connection.
 
+## MapGraph setup and animation
+
+`MapGraph` is the Qt view that displays the selected map. Its `__init__()` method
+uses the parsed map to draw the network, place the drones and start the first turn.
+
+| Name | Purpose |
+| --- | --- |
+| `self.graph` | Graphviz graph used to lay out the hubs and connections. |
+| `self.layout_data` | Graphviz's text output containing hub coordinates and curve control points. |
+| `self.hub_names` | Looks up the original hub name by its numeric Graphviz ID. |
+| `self.scene_map` | The `QGraphicsScene` that holds the hubs, labels, connections and drone images. |
+| `self.positions` | Maps each hub name to its centre `(x, y)` in the Qt scene. |
+| `self.paths` | Maps each ordered pair of connected hubs to a `QPainterPath` so drones can follow the curve in either direction. |
+| `self.drone_items` | Maps each drone ID, such as `D1`, to its image in the scene. |
+| `self.turns` | Generator returned by `simulation_turns(parser)`. It yields the drones approved to move one turn at a time. |
+| `self.moving` | List of `Drone` objects moving during the current turn. |
+| `self.anim` | A `QVariantAnimation` that advances from 0 to 1 over 700 ms per turn. |
+| `_move_drones()` | Updates drone positions as the animation progresses. A drone entering a restricted hub travels half the curve per turn. |
+| `_next_turn()` | Requests the first turn, then requests another whenever the animation finishes. |
+
 ## ** PySide6 Components **
 
 - `QApplication([])` — Creates the Qt application and manages its event loop.
@@ -191,7 +212,7 @@ These are especially important for understanding your simulation.
 # [Visual Representation]
 
 
-<!-- Pi searches rnadom:
+<!-- Pi searches random:
  What you're describing is called **mind uploading**, also known as **whole brain emulation (WBE)**.
 
 The theoretical process would involve:
