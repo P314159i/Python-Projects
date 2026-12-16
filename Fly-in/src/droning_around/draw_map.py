@@ -44,8 +44,6 @@ class MapGraph(QGraphicsView):
         edges: list[list[str]] = []
         icon = QPixmap("dd.png").scaled(30, 30)
 
-        labels = self.scene_map.createItemGroup([])
-
         for line in self.layout_data.splitlines():
             parts = line.split()
             if parts[0] == "node":
@@ -56,7 +54,10 @@ class MapGraph(QGraphicsView):
                 )
                 name = self.hub_names[int(parts[1])]
                 self.positions[name] = (x, y)
-                label = self.scene_map.addSimpleText(name, QFont("Orbitron", 7))
+                label = self.scene_map.addSimpleText(
+                    name,
+                    QFont("Orbitron", 7)
+                )
                 label.setBrush(QBrush(pen.color()))
                 label.setPos(
                     x - label.boundingRect().width() / 2,
@@ -144,7 +145,7 @@ class MapGraph(QGraphicsView):
         self.scene_map.addPath(path, pen).setZValue(-1)
 
     def build_graph(self) -> None:
-        """Lay out hubs and route their connections with Graphviz."""
+        """buildw the bsais of the map hubs and connections"""
 
         self.graph.attr("node", shape="circle", fixedsize="true", width="1.5")
         self.graph.attr(rankdir="LR", nodesep="0.5", ranksep="0.7")

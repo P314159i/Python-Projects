@@ -30,7 +30,10 @@ def dijkstra(
     totalCost_sofar[target] = 0
 
     while unvisited:
-        current = min(unvisited, key=lambda unvis: (totalCost_sofar[unvis], unvis))
+        current = min(
+            unvisited,
+            key=lambda unvis: (totalCost_sofar[unvis], unvis)
+        )
         unvisited.remove(current)
 
         if totalCost_sofar[current] == float("inf"):

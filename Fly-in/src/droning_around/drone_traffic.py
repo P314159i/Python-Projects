@@ -69,9 +69,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
     # Reserved for drones travelling to restricted hubs
     hub_reserved: dict[str, int] = {name: 0 for name in parser.hubs}
 
-    def plan_movements() -> tuple[
-        list[Drone], dict[str, int], dict[str, int]
-]:
+    def plan_movements() -> tuple[list[Drone], dict[str, int], dict[str, int]]:
         """ Plan and queue feasible drone movements for the current turn """
 
         def find_alternative_hub(drone: Drone) -> str | None:
@@ -80,7 +78,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
 
             current = drone.current_hub
             for n in graph.neighbours[current]:
-                occupied = (
+                alter_occupied = (  # check alternative neighbour hubs
                     planned_hub_occupied[n]
                     + planned_hub_reserved[n]
                 )
@@ -88,7 +86,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
 
                 if parser.hubs[n].zone == Zones.BLOCKED:
                     continue
-                if n != end and occupied >= parser.hubs[n].max_drone_capacity:
+                if n != end and alter_occupied >= parser.hubs[n].max_drone_capacity:
                     continue
                 if (
                     link_occupied[edge]
@@ -152,7 +150,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
             alter_hub = None
 
             if next_hub != end:
-                total_hub_occupied = (
+                total_hub_occupied = (  # drone's intended next hub
                     planned_hub_occupied[next_hub]
                     + planned_hub_reserved[next_hub]
                 )

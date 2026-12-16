@@ -3,11 +3,23 @@
 # [Description] Pi drones In a Nutshell!
 
 ```text
- |Parsing maps [Parser]|
-
-    ↳|Algorithm Reversed Dijkstra and Graph [drone_brain]|
-
-        ↳|Movement Simulation and Visulization [droning_around]|
+src/
+├── __init__.py
+├── Parsers/                  # Map parsing and validation
+│   ├── __init__.py
+│   ├── map_parser.py         # Reads and validates the selected map
+│   └── parse_rules.py        # Defines hubs, zone types, connections and drone counts
+├── drone_brain/              # Graph construction and pathfinding
+│   ├── __init__.py
+│   ├── graph.py              # Builds the weighted adjacency list
+│   └── dijkstra.py           # Finds routes using reverse Dijkstra
+└── droning_around/           # Movement simulation and visualization
+    ├── __init__.py
+    ├── drone_utils.py        # Defines the Drone model
+    ├── drone_traffic.py      # Plans and executes each turn
+    ├── handle_map.py         # Manages the menu and map pages
+    ├── map_utils.py          # Lists maps and handles parsing errors in the GUI
+    └── draw_map.py           # Draws the network and animates the drones
 ```
 
 
@@ -18,24 +30,27 @@
         would have used @dataclass instead, as the regex and MapParser already validate most of the inputs.
 
     . Algorithm is a reversed dijkstra that starts from the end hub, towards the known start hub, therefor by default I would be 
-        avoiding the paths leading to dead-ends [klaar?].
+        avoiding the paths leading to dead-ends, you know?
         Graph constructs a dictionary of neighbouring hubs, along with their zone costs.
 
     . Simulation was the hardest part, where you are given the map data, parsed and analyzed, now ready to plan your movements.
-        My drone pydantic is a model to construct drones with features "name", "current hub" and the "shortest path". Later on,
+        The Drone base model is to construct drones with features "name", "current hub" and the "shortest path". Later on,
         drones will update their current hub at each turn, and will update the path they take at each turn if they find a faster route.
 
-        But don't get too excited yet (I did) nothing's moving here; only planning, taking snapshots of each turn of movements.
-        drone_trafficing is a long function with many nested functions of planning and executing movements into queue_movements list of drones. It also makes the list with limitaions of hubs and links and zone restrictoins considered.
+        But don't get too excited yet (I did) nothing's moving here; only planning, to indicate what drones are to move and where to, at this round.
+        drone_trafficing is a long function with many nested functions of planning and executing movements into queue_movements list of drones.
 
-        Here we also have to consider other possible detours other than "the path".
+        When planning movements, we also have to consider other possible detours other than "the path", so that drones don't have to wait in line, in find_alternative_hub function. 
 
     . You can get excited here (I didn't) finally the snapshots are put into sequencial movements, in a charming visual just for you!
+        The hanlde_map.py takes you to the graphical interface with main window to choose the map, and then map visulization.
+        It lets you choose the difficulty level and map file you want to be shown.
+        map_utils.py are the utility functions to to find the available maps from map folders, and parse_map_selected() to parse your chosen map.
 
-        The hanlde_map.py takes you to the graphical interface with main window and graph window. It lets you choose the difficulty level and map file you want to be shown. map_utils.py are the utility functions to to find the available maps from map folders, and parse_map_selected() to parse your chosen map.
+        MapGraph class implements the visualization.
+        The selected map is parsed in parse_map_selected(), passed to drone_move(), and then passed to MapCanvas(parser);
 
-        draw_map.py implements the movements as MapCanvas class. The selected map is parsed in parse_map_selected(), passed to drone_move(), and then passed to MapCanvas(parser);
-        
+
 add these to later ons
         <!-- # {b-a} == {a, b}: connection
         self.connections: dict[frozenset[str], Connection] = parser.connections
