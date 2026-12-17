@@ -72,36 +72,36 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
     def plan_movements() -> tuple[list[Drone], dict[str, int], dict[str, int]]:
         """ Plan and queue feasible drone movements for the current turn """
 
-        # def find_alternative_hub(drone: Drone) -> str | None:
-        #     """ Drones don't have to wait
-        #     they find alternative neighbour hubs """
+        def find_alternative_hub(drone: Drone) -> str | None:
+            """ Drones don't have to wait
+            they find alternative neighbour hubs """
 
-        #     current = drone.current_hub
-        #     for n in graph.neighbours[current]:
-        #         alter_occupied = (  # check alternative neighbour hubs
-        #             planned_hub_occupied[n]
-        #             + planned_hub_reserved[n]
-        #         )
-        #         edge = frozenset((current, n))
+            current = drone.current_hub
+            for n in graph.neighbours[current]:
+                alter_occupied = (  # check alternative neighbour hubs
+                    planned_hub_occupied[n]
+                    + planned_hub_reserved[n]
+                )
+                edge = frozenset((current, n))
 
-        #         if parser.hubs[n].zone == Zones.BLOCKED:
-        #             continue
-        #         if n != end and alter_occupied >= parser.hubs[n].max_drone_capacity:
-        #             continue
-        #         if (
-        #             link_occupied[edge]
-        #             >= parser.connections[edge].max_link_capacity
-        #         ):
-        #             continue
-        #         if totalCost_sofar[n] > totalCost_sofar[current]:
-        #             continue
-        #         if totalCost_sofar[n] == totalCost_sofar[current]:
-        #             visited = drone.path[:drone.path.index(current) + 1]
-        #             route = path_maker(n, end, next_hop)
-        #             if set(visited).intersection(route):
-        #                 continue
-        #         return n
-        #     return None
+                if parser.hubs[n].zone == Zones.BLOCKED:
+                    continue
+                if n != end and alter_occupied >= parser.hubs[n].max_drone_capacity:
+                    continue
+                if (
+                    link_occupied[edge]
+                    >= parser.connections[edge].max_link_capacity
+                ):
+                    continue
+                if totalCost_sofar[n] > totalCost_sofar[current]:
+                    continue
+                if totalCost_sofar[n] == totalCost_sofar[current]:
+                    visited = drone.path[:drone.path.index(current) + 1]
+                    route = path_maker(n, end, next_hop)
+                    if set(visited).intersection(route):
+                        continue
+                return n
+            return None
 
         link_occupied.update({edge: 0 for edge in link_occupied})
 
@@ -147,7 +147,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
                 continue
 
             edge = frozenset((current, next_hub))
-            # alter_hub = None
+            alter_hub = None
 
             if next_hub != end:
                 total_hub_occupied = (  # drone's intended next hub
@@ -166,18 +166,18 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
                 )
 
                 if hub_full or link_full:
-                    # alter_hub = find_alternative_hub(drone)
+                    alter_hub = find_alternative_hub(drone)
 
-                    # if alter_hub is None:
-                    continue
+                    if alter_hub is None:
+                        continue
 
-                    # next_hub = alter_hub
-                    # alter_position = drone.path.index(current)
-                    # alter_path = path_maker(next_hub, end, next_hop)
-                    # new_path = drone.path[:alter_position + 1] + alter_path
-                    # drone.path = new_path
+                    next_hub = alter_hub
+                    alter_position = drone.path.index(current)
+                    alter_path = path_maker(next_hub, end, next_hop)
+                    new_path = drone.path[:alter_position + 1] + alter_path
+                    drone.path = new_path
 
-            # edge = frozenset((current, next_hub))
+            edge = frozenset((current, next_hub))
 
             if (
                 link_occupied[edge]
