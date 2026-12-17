@@ -9,7 +9,7 @@ def dijkstra(
             dict[str, str]
             ]:
     """
-    Smart ones go backwards!
+    Paths can only be understood backwards...(Pierkegaard)
 
     Calculate minimum movement costs and next hops towards the target.
     Perform Dijkstra's algorithm backwards from the target,
