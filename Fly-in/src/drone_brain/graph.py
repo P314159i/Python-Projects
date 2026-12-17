@@ -11,6 +11,8 @@ class Graph:
         and excludes connections involving blocked hubs."""
 
         self.hubs: dict[str, Hubs] = parser.hubs
+        self.start_hub = parser.start_hub
+        self.end_hub = parser.end_hub  # will use in dijkstra
         self.connections: dict[frozenset[str], Connection] = parser.connections
         self.neighbours: dict[str, dict[str, int]] = {}
         self.cost: dict[Zones, int] = {

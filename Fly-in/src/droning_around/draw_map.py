@@ -12,7 +12,10 @@ from .drone_utils import Drone
 
 
 class MapGraph(QGraphicsView):
-    """Represent the parsed map as a graphical network."""
+    """`draw_map.py` uses Graphviz to position hubs, draws connections,
+    displays drone icons, and animates movements received from
+    `simulation_turns()`.
+    """
 
     HUB_SIZE = 31
     SCALE = 48

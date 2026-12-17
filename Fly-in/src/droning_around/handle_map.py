@@ -12,7 +12,9 @@ from .draw_map import MapGraph
 
 
 def main_window() -> None:
-    """ main window, drop-down menus, user's map selection, then graph"""
+    """`handle_map.py` manages the GUI window, background, difficulty and map
+    selection, switching between screens, and the Back button.
+    """
 
     qApp = QApplication([])
 
