@@ -33,4 +33,4 @@ clean:
 fclean: clean
 	rm -rf venv
 
-.PHONY: run  install debug lint clean fclean
+.PHONY: run install debug lint simulation clean fclean

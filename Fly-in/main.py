@@ -6,7 +6,7 @@ if __name__ == "__main__":
 
     folders = [p.name for p in Path("maps").rglob("*") if p.is_dir()]
     flag = True
-    print(f"\n{"*" * 45}\n")
+    print(f"\n{'*' * 45}\n")
 
     while flag:
         difficulty = input(f"\nHit me! How difficult? {folders}: ")

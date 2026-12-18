@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by pidi*
+*This project has been created as part of the 42 curriculum by pidi.*
 
 # [Description] Pi drones In a Nutshell!
 
@@ -12,7 +12,7 @@ src/
 ├── drone_brain/              # Graph construction and pathfinding
 │   ├── __init__.py
 │   ├── graph.py              # Builds the weighted adjacency list
-│   └── dijkstra.py           # Finds routes using reverse Dijkstra
+│   └── dijkstra.py           # Finds shortest routes and ranks alternative next hops
 └── droning_around/           # Movement simulation and visualization
     ├── __init__.py
     ├── drone_utils.py        # Defines the Drone model
@@ -22,81 +22,140 @@ src/
     └── draw_map.py           # Draws the network and animates the drones
 ```
 
-
-    . Parsing reads all maps through class MapParser in map_parser.py, validates parsed data, and stored in attributes.
-        Class MapParser can be instantiated and used for any map (duh).
-        File parser_rules.py consists of Pydantic models for hubs, different hub zones, hub connections, and number of hubs,
-        to easily define and apply rules (Fields) on the attributes. Although now I see it as redundant validation check and
-        would have used @dataclass instead, as the regex and MapParser already validate most of the inputs.
-
-    . Algorithm is a reversed dijkstra that starts from the end hub, towards the known start hub, therefor by default I would be 
-        avoiding the paths leading to dead-ends, you know?
-        Graph constructs a dictionary of neighbouring hubs, along with their zone costs.
-
-    . Simulation was the hardest part, where you are given the map data, parsed and analyzed, now ready to plan your movements.
-        The Drone base model is to construct drones with features "name", "current hub" and the "shortest path". Later on,
-        drones will update their current hub at each turn, and will update the path they take at each turn if they find a faster route.
-
-        But don't get too excited yet (I did) nothing's moving here; only planning, to indicate what drones are to move and where to, at this round.
-        drone_trafficing is a long function with many nested functions of planning and executing movements into queue_movements list of drones.
-
-        When planning movements, we also have to consider other possible detours other than "the path", so that drones don't have to wait in line, in find_alternative_hub function. 
-
-    . You can get excited here (I didn't) finally the snapshots are put into sequencial movements, in a charming visual just for you!
-        The hanlde_map.py takes you to the graphical interface with main window to choose the map, and then map visulization.
-        It lets you choose the difficulty level and map file you want to be shown.
-        map_utils.py are the utility functions to to find the available maps from map folders, and parse_map_selected() to parse your chosen map.
-
-        MapGraph class implements the visualization.
-        The selected map is parsed in parse_map_selected(), passed to drone_move(), and then passed to MapCanvas(parser);
-
-
-add these to later ons
-        <!-- # {b-a} == {a, b}: connection
-        self.connections: dict[frozenset[str], Connection] = parser.connections
-        # con.a con.b cost[a->b] - b's cost
-        self.neighbours: dict[str, dict[str, int]] = {} -->
-        
-<!-- # # Linear path: A single route.
-# # Fork: A route splitting into multiple branches.
-# # Bottleneck: A narrow passage with limited capacity.
-# # Dead end: A route that leads nowhere.
-# # Circular loop: A route containing a cycle.
-# # Maze: Multiple interconnected routes.
-# # Priority puzzle: Routes involving preferred hubs.
-# # deadlck
-
-
-# main.py
-# └── calls drone_trafficing()
-#     └── src/simulation/drone_traffic.py
-#         ├── reads and validates the map
-#         │   └── src/Parsers/map_parser.py
-#         │       └── src/Parsers/parse_rules.py  (map data types and validation)
-#         ├── builds the map graph
-#         │   └── src/drone_brain/graph.py
-#         ├── finds routes
-#         │   └── src/drone_brain/dijkstra.py
-#         └── creates and moves drones
-#             └── src/simulation/simul_rules.py
-
-# src/droning_around/handle_map.py
-# └── src/droning_around/map_utils.py
-#     ├── uses src/Parsers/map_parser.py
-#     └── src/droning_around/drone_around.py
-#         └── src/droning_around/draw_map.py
-
-Reverse Dijkstra calculates costs in this order:
-1. d → target
-2. c → d → target
-3. b → c → d → target
-4. a → b → c → d → target
-5. start → a → b → c → d → target -->
-
 # [Instructions]
 
-## Glossary: Classes, variables, attributes, methods and functions, what what they do
+# [Algorithm and Implementation Strategy]
 
+## Parsing
+
+MapParser reads the selected map, validates its data, and stores it in attributes.
+Class MapParser can be instantiated and used for any map (duh).
+File parse_rules.py consists of Pydantic models for hubs, different hub zones, hub connections, and number of drones,
+to easily define and apply rules (Fields) on the attributes. MapParser uses regex to check the format of each line.
+Pydantic uses Field to check that the drone count, hub capacities and link capacities.
+
+## Graph Construction
+
+Graph constructs a dictionary of neighbouring hubs, along with their zone costs.
+
+`Graph` uses two dictionaries to track which hubs are connected and how long each move takes.
+
+```python
+self.connections: dict[frozenset[str], Connection] = parser.connections
+self.neighbours: dict[str, dict[str, int]] = {}
+```
+
+`self.connections` stores each link once. Since `frozenset(("A", "B")) == frozenset(("B", "A"))`, drones flying in either direction share the same link capacity.
+
+`self.neighbours` stores the cost of entering each adjacent hub. If A is normal and B is restricted, the same link has two travel costs.
+
+| Direction | Lookup | Turns |
+| --- | --- | ---: |
+| A → B | `self.neighbours["A"]["B"]` | 2 |
+| B → A | `self.neighbours["B"]["A"]` | 1 |
+
+## Reverse Dijkstra
+
+Reverse Dijkstra calculates the minimum remaining cost from every reachable hub to the target.
+
+The target starts with a remaining cost of zero. For a single chain where each move takes one turn, Dijkstra works backwards in the order shown below. The arrows show the direction a drone would fly.
+
+| Route to the target | Remaining turns |
+| --- | ---: |
+| d → target | 1 |
+| c → d → target | 2 |
+| b → c → d → target | 3 |
+| a → b → c → d → target | 4 |
+| start → a → b → c → d → target | 5 |
+
+On a branching map, Dijkstra picks the unvisited hub with the lowest known remaining cost at each step.
+
+## Alternative Routes
+
+rank_alternatives() then ranks alternative neighbours by total travel cost, preferring priority hubs when costs are equal.
+When an intended intermediate hub or its connection is full, the drone immediately checks its ranked alternatives
+and updates its remaining path if an available alternative exists.
+
+## Simulation
+
+Simulation was the hardest part, where you are given the map data, parsed and analyzed, now ready to plan your movements.
+The Drone base model is to construct drones with features "name", "current_hub" and "path".
+
+But don't get too excited yet (I did). Inside simulation_turns(), plan_movements() decides which drones can move and where they'll go.
+queued_movements stores the drones approved to move during the current turn.
+execute_movements() then applies those moves and updates hub occupancy.
+
+Entering a restricted hub takes two turns. On the first turn, the drone enters the connection and reserves a spot
+at the destination. On the second turn, it arrives and takes that spot.
+
+# [Visual Representation]
+
+You can get excited here (I didn't) finally the planned movements are animated in sequence, in a charming visual just for you!
+The handle_map.py takes you to the graphical interface with main window to choose the map, and then map visualization.
+It lets you choose the difficulty level and map file you want to view.
+map_utils.py are the utility functions to find the available maps from map folders, and parse_map_selected() to parse your chosen map.
+
+MapGraph class implements the visualization.
+The selected map is parsed in parse_map_selected(), passed to MapGraph(parser), and then passed to simulation_turns(parser).
+_next_turn() requests the planned movements, and _move_drones() animates them, and once the drones finish their 700 ms movement
+for the current turn, Qt automatically triggers _next_turn(). This goes on till all the drones are at the end hub.
+
+## MapGraph setup and animation
+
+`MapGraph` is the Qt view that displays the selected map. Its `__init__()` method
+uses the parsed map to draw the network, place the drones and start the first turn.
+
+| Name | Purpose |
+| --- | --- |
+| `self.graph` | Graphviz graph used to lay out the hubs and connections. |
+| `self.layout_data` | Graphviz's text output containing hub coordinates and curve control points. |
+| `self.hub_names` | Looks up the original hub name by its numeric Graphviz ID. |
+| `self.scene_map` | The `QGraphicsScene` that holds the hubs, labels, connections and drone images. |
+| `self.positions` | Maps each hub name to its centre `(x, y)` in the Qt scene. |
+| `self.paths` | Maps each ordered pair of connected hubs to a `QPainterPath` so drones can follow the curve in either direction. |
+| `self.drone_items` | Maps each drone ID, such as `D1`, to its image in the scene. |
+| `self.turns` | Generator returned by `simulation_turns(parser)`. It yields the drones approved to move one turn at a time. |
+| `self.moving` | List of `Drone` objects moving during the current turn. |
+| `self.anim` | A `QVariantAnimation` that advances from 0 to 1 over 700 ms per turn. |
+| `_move_drones()` | Updates drone positions as the animation progresses. A drone entering a restricted hub travels half the curve per turn. |
+| `_next_turn()` | Requests the first turn, then requests another whenever the animation finishes. |
+
+## ** PySide6 Components **
+
+- `QApplication([])` — Creates the Qt application and manages its event loop.
+- `QWidget()` — Creates the main window.
+- `QComboBox()` — Creates dropdown menus for selecting difficulty and maps.
+- `QVBoxLayout()` — Arranges widgets vertically.
+- `QLabel()` — Displays text, such as the window title.
+- `Qt.AlignmentFlag.AlignHCenter` — Horizontally centres widgets in the layout.
+- `.currentTextChanged` — Emits a signal when the selected dropdown text changes.
+- `.textActivated` — Emits a signal when the user activates a dropdown option.
+- `.connect(function)` — Connects a signal to a function that runs when the signal occurs.
+- `.currentText()` — Retrieves the currently selected text.
+
+### Functions **
+
+- `map_pick()` — Finds difficulty folders and their `.txt` map files.
+- `update_maps()` — Refreshes the map dropdown when the difficulty changes.
+- `on_map_selected()` — Builds the selected map's path, parses its contents, and returns a `MapParser` object.
+- `handle_map_selected()` — Intended to connect map selection to pathfinding and visualization.
+
+# [Glossary]: Classes, attributes, methods and functions, what what they do
+
+## Map Types
+
+- **Linear path** — A single route from start to target.
+- **Fork** — A junction where the route splits into branches.
+- **Bottleneck** — A hub or connection whose capacity limits how many drones can pass at once.
+- **Dead end** — A branch a drone can only leave by retracing its steps.
+- **Circular loop** — A route that leads back to a previously visited hub.
+- **Maze** — A network of interconnected routes with several possible paths.
+- **Priority puzzle** — A map where priority hubs help decide between routes of equal cost.
+
+## Simulation Terminology
+
+**Deadlock** — Some drones still need to reach the target, but no drone can move.
+The simulation raises `RuntimeError("No drones can move")` when `queued_movements` is empty in this situation.
 
 ## ** Classes and data types **
 
@@ -130,7 +189,7 @@ Reverse Dijkstra calculates costs in this order:
 | `map_path`        | Location of the input map file.                                                  |
 | `parser`          | Parsed map information, including hubs and connections.                          |
 | `graph`           | Graph constructed from the parsed map.                                           |
-| `graph.neighbours`| Maps hub to its direct neighbours and the cost in turns to enter each one.       F|
+| `graph.neighbours`| Maps hub to its direct neighbours and the cost in turns to enter each one.       |
 | `start`           | Starting hub name.                                                               |
 | `end`             | Destination hub name.                                                            |
 | `totalCost_sofar' | Dictionary for each hub to its minimum remaining movement cost to the goal       |
@@ -178,84 +237,13 @@ These are especially important for understanding your simulation.
 | `parser.hubs[hub].max_drone_capacity`        | Maximum occupancy of that hub.
 | `parser.connections[edge].max_link_capacity` | Maximum simultaneous use of that connection.
 
-## MapGraph setup and animation
-
-`MapGraph` is the Qt view that displays the selected map. Its `__init__()` method
-uses the parsed map to draw the network, place the drones and start the first turn.
-
-| Name | Purpose |
-| --- | --- |
-| `self.graph` | Graphviz graph used to lay out the hubs and connections. |
-| `self.layout_data` | Graphviz's text output containing hub coordinates and curve control points. |
-| `self.hub_names` | Looks up the original hub name by its numeric Graphviz ID. |
-| `self.scene_map` | The `QGraphicsScene` that holds the hubs, labels, connections and drone images. |
-| `self.positions` | Maps each hub name to its centre `(x, y)` in the Qt scene. |
-| `self.paths` | Maps each ordered pair of connected hubs to a `QPainterPath` so drones can follow the curve in either direction. |
-| `self.drone_items` | Maps each drone ID, such as `D1`, to its image in the scene. |
-| `self.turns` | Generator returned by `simulation_turns(parser)`. It yields the drones approved to move one turn at a time. |
-| `self.moving` | List of `Drone` objects moving during the current turn. |
-| `self.anim` | A `QVariantAnimation` that advances from 0 to 1 over 700 ms per turn. |
-| `_move_drones()` | Updates drone positions as the animation progresses. A drone entering a restricted hub travels half the curve per turn. |
-| `_next_turn()` | Requests the first turn, then requests another whenever the animation finishes. |
-
-## ** PySide6 Components **
-
-- `QApplication([])` — Creates the Qt application and manages its event loop.
-- `QWidget()` — Creates the main window.
-- `QComboBox()` — Creates dropdown menus for selecting difficulty and maps.
-- `QVBoxLayout()` — Arranges widgets vertically.
-- `QLabel()` — Displays text, such as the window title.
-- `Qt.AlignmentFlag.AlignHCenter` — Horizontally centres widgets in the layout.
-- `.currentTextChanged` — Emits a signal when the selected dropdown text changes.
-- `.textActivated` — Emits a signal when the user activates a dropdown option.
-- `.connect(function)` — Connects a signal to a function that runs when the signal occurs.
-- `.currentText()` — Retrieves the currently selected text.
-
-### Functions **
-
-- `map_pick()` — Finds difficulty folders and their `.txt` map files.
-- `update_maps()` — Refreshes the map dropdown when the difficulty changes.
-- `on_map_selected()` — Builds the selected map's path, parses its contents, and returns a `MapParser` object.
-- `handle_map_selected()` — Intended to connect map selection to pathfinding and visualization.
 
 # [Resources]
 
-
-# [Algorithm and Implementation Strategy]
-
-
-# [Visual Representation]
-
-
-<!-- Pi searches random:
- What you're describing is called **mind uploading**, also known as **whole brain emulation (WBE)**.
-
-The theoretical process would involve:
-
-1. **Scanning your brain** — mapping roughly 86 billion neurons and their connections.
-2. **Digitizing your brain** — capturing memories, personality, and neural activity.
-3. **Simulating your brain** — running a digital reconstruction on a powerful computer.
-4. **Maintaining your digital existence** — using virtual environments, robotic bodies, and backups.
-
-### How close are we?
-
-- Scientists have [mapped an entire adult fruit fly brain](https://www.nih.gov/news-events/nih-research-matters/complete-wiring-map-adult-fruit-fly-brain).
-- Brain-computer interfaces can [decode imagined speech](https://www.ninds.nih.gov/news-events/news/press-releases/decoding-inner-speech-brain-signals).
-- Nobody has successfully uploaded a human consciousness.
-
-### The biggest problem
-
-Even if we perfectly copied your brain, **would you wake up inside the computer, or would a copy of you wake up believing it's you?**
-
-One theoretical alternative is **gradual neural replacement**, where biological neurons are individually replaced with artificial equivalents while maintaining continuous consciousness. This remains entirely speculative.
-
-If you're interested in working toward this as a programmer, study:
-
-- Computational neuroscience
-- Artificial intelligence
-- Connectomics
-- Neuromorphic computing
-- Brain-computer interfaces
-- High-performance computing
-
-You could already start building a digital version of your personality using AI, personal memories, journals, and voice recordings. That would be a digital replica, though. Actual immortality remains an unsolved scientific problem. -->
+- Python modules from 42 curriculum
+- https://www.pythonguis.com/tutorials/pyside6-widgets/
+- https://doc.qt.io/qtforpython-6/tutorials/index.html
+- https://www.regular-expressions.info/wordboundaries.html
+- https://regexone.com/lesson/misc_meta_characters?
+- Youtube
+- AI: To learn about Pyside6 libraries

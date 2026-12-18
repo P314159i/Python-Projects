@@ -5,7 +5,7 @@ from src.Parsers.map_parser import MapParser
 from src.Parsers.parse_rules import Zones
 from .drone_utils import Drone
 from src.drone_brain.graph import Graph
-from src.drone_brain.dijkstra import dijkstra, path_maker
+from src.drone_brain.dijkstra import dijkstra, path_maker, rank_alternatives
 
 
 def _drone_constructor(
@@ -52,6 +52,7 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
     start = start_hub.name
     end = end_hub.name
     totalCost_sofar, next_hop = dijkstra(graph, end)
+    alternatives = rank_alternatives(graph, totalCost_sofar, next_hop)
     path = path_maker(start, end, next_hop)
 
     drones = _drone_constructor(drone_count.num, path)
@@ -73,33 +74,30 @@ def simulation_turns(parser: MapParser) -> Iterator[list[Drone]]:
         """ Plan and queue feasible drone movements for the current turn """
 
         def find_alternative_hub(drone: Drone) -> str | None:
-            """ Drones don't have to wait
-            they find alternative neighbour hubs """
+            """Pick the first available detour that avoids revisiting a hub."""
 
             current = drone.current_hub
-            for n in graph.neighbours[current]:
+            # Equal-cost detours can lead back to a hub this drone visited.
+            visited = set(drone.path[:drone.path.index(current) + 1])
+            for n in alternatives[current]:
+                if n in visited:
+                    continue
                 alter_occupied = (  # check alternative neighbour hubs
                     planned_hub_occupied[n]
                     + planned_hub_reserved[n]
                 )
                 edge = frozenset((current, n))
 
-                if parser.hubs[n].zone == Zones.BLOCKED:
-                    continue
-                if n != end and alter_occupied >= parser.hubs[n].max_drone_capacity:
+                if (
+                    n != end
+                    and alter_occupied >= parser.hubs[n].max_drone_capacity
+                ):
                     continue
                 if (
                     link_occupied[edge]
                     >= parser.connections[edge].max_link_capacity
                 ):
                     continue
-                if totalCost_sofar[n] > totalCost_sofar[current]:
-                    continue
-                if totalCost_sofar[n] == totalCost_sofar[current]:
-                    visited = drone.path[:drone.path.index(current) + 1]
-                    route = path_maker(n, end, next_hop)
-                    if set(visited).intersection(route):
-                        continue
                 return n
             return None
 

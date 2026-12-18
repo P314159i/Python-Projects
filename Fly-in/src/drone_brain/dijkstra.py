@@ -58,6 +58,32 @@ def dijkstra(
     return totalCost_sofar, next_hop
 
 
+def rank_alternatives(
+    graph: Graph,
+    totalCost_sofar: dict[str, int | float],
+    next_hop: dict[str, str],
+) -> dict[str, list[str]]:
+    """Rank detours once per map by total travel cost, then priority."""
+    alternatives: dict[str, list[str]] = {hub: [] for hub in graph.neighbours}
+
+    for current, preferred in next_hop.items():
+        neighbours = graph.neighbours[current]
+        for neighbour in neighbours:
+            if neighbour == preferred or neighbour == current:
+                continue
+            if totalCost_sofar[neighbour] > totalCost_sofar[current]:
+                continue
+            alternatives[current].append(neighbour)
+
+        # Equal costs and zones keep the map's connection order.
+        alternatives[current].sort(key=lambda n: (
+            neighbours[n] + totalCost_sofar[n],
+            graph.hubs[n].zone != Zones.PRIORITY,
+        ))
+
+    return alternatives
+
+
 def path_maker(
         start: str,
         target: str,

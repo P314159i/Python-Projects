@@ -41,6 +41,8 @@ def main_window() -> None:
     qmapPick.hide()
 
     def diff_selection(difficulty: str) -> None:
+        """ difficulty map folder selection"""
+
         qmapPick.clear()
         qmapPick.addItems(
             [map_path.name for map_path in folder_link[difficulty]]
@@ -50,6 +52,8 @@ def main_window() -> None:
     qdiffPick.currentTextChanged.connect(diff_selection)
 
     def map_selection(filename: str) -> None:
+        """selecting actual txt map files"""
+
         path = Path("maps") / qdiffPick.currentText() / filename
         parser = parse_map_selected(path, stack)
         if parser is not None:
